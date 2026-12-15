@@ -173,6 +173,17 @@ header.top h1 .maker{font:700 10.5px "Noto Sans KR",sans-serif;color:var(--app);
 .tag.ok{background:#E8F4EC;border-color:#BFDCC8;color:#2E6B45}
 .bi-go{flex:none;font-weight:700;color:var(--app);font-size:14px}
 
+.mepick h3{margin:0 0 10px}
+.megrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px;margin-top:10px}
+.mebtn{border:1.5px solid #EDC3D1;background:#fff;border-radius:12px;padding:10px 6px;cursor:pointer;font-size:15px;display:flex;flex-direction:column;align-items:center;gap:1px}
+.mebtn small{font-size:11px;color:var(--sub)}
+.mebtn:hover,.mebtn:focus-visible{border-color:var(--app);background:var(--app-tint)}
+.mebar{background:var(--card);border-radius:12px;padding:9px 14px;margin-bottom:10px;font-size:14px;display:flex;align-items:center;gap:4px;box-shadow:var(--shadow);flex-wrap:wrap}
+.linkbtn{border:0;background:transparent;color:var(--sub);text-decoration:underline;cursor:pointer;margin-left:auto;font-size:12.5px}
+.card.missing{padding:12px 16px;margin-bottom:10px}
+.missing .mh{font-size:13.5px}
+.chips3{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.chips3 span{background:#FFF1F0;border:1px solid #F3C9C4;color:#9B3B30;border-radius:999px;padding:2px 10px;font-size:12.5px}
 /* ---------- 모달 ---------- */
 .modal-bg{position:fixed;inset:0;background:rgba(90,40,60,.32);display:grid;place-items:center;z-index:100;padding:16px}
 .modal{background:var(--card);border-radius:18px;box-shadow:0 20px 50px rgba(90,30,55,.25);padding:22px 24px;width:min(520px,100%);max-height:calc(100vh - 32px);overflow:auto}
@@ -285,27 +296,24 @@ table.ct tr.done td.ck{background:#E3F2E7}
 .seg button{border:0;background:transparent;border-radius:999px;padding:5px 12px;font-size:12.5px;cursor:pointer;color:var(--sub)}
 .seg button.on{background:#fff;color:var(--app-dark);font-weight:700;box-shadow:0 1px 3px rgba(110,40,70,.15)}
 
-/* ---------- 칸별로 쓰기 (휴대폰) ---------- */
-.modebar{margin:2px 0 6px}
-.modebar .seg{margin:0}
-.flist2{display:flex;flex-direction:column;gap:10px;max-width:640px;margin:0 auto}
-.fq{display:block;background:var(--card);border-radius:14px;padding:12px 14px;box-shadow:var(--shadow)}
-.fq.c{background:transparent;box-shadow:none;padding:0}
-.fl{font-size:13px;font-weight:700;margin-bottom:6px;color:var(--ink)}
-.fq .inp{font-size:16px;padding:10px 12px;background:var(--field);border-color:#F2CFDB}
-.fq textarea.inp{line-height:1.6;resize:vertical}
-.chips2{display:flex;flex-wrap:wrap;gap:6px}
-.chip2{border:1.5px solid #EDC3D1;background:#fff;border-radius:999px;padding:8px 14px;font-size:14px;cursor:pointer;min-height:40px}
-.chip2.on{background:var(--app);border-color:var(--app);color:#fff;font-weight:700}
-.chip2.on::before{content:'✔ '}
-.signbox{width:100%;min-height:64px;border:1.5px dashed #E3B3C3;background:#fff;border-radius:12px;color:var(--stamp);font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:6px}
-.signbox img{max-height:56px;max-width:100%}
-.fgroup{background:var(--card);border-radius:14px;padding:12px 14px;box-shadow:var(--shadow)}
-.fgh{font-size:13px;font-weight:700;margin-bottom:8px}
-.frow{display:flex;gap:10px;padding:10px 0;border-top:1px dashed var(--line)}
-.frn{flex:none;width:24px;height:24px;border-radius:50%;background:var(--app-tint);color:var(--app-dark);font-size:12px;font-weight:700;display:grid;place-items:center;margin-top:20px}
-.frf{flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
-.btn.more{margin-top:8px;width:100%;border-radius:10px;padding:9px}
+/* ---------- 휴대폰용 입력창 ---------- */
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:150;background:var(--card);border-radius:20px 20px 0 0;box-shadow:0 -8px 30px rgba(110,40,70,.22);padding:12px 16px calc(14px + env(safe-area-inset-bottom));animation:shUp .18s ease-out;max-width:720px;margin:0 auto}
+@keyframes shUp{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+.sh-top{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.sh-pos{font-size:11px;color:var(--sub);background:#F6E1E8;border-radius:999px;padding:2px 8px;flex:none}
+.sh-label{flex:1;font-size:15px;min-width:0}
+.sh-x{border:0;background:transparent;font-size:18px;color:var(--sub);cursor:pointer;padding:4px 6px}
+.sh-body .inp{font-size:17px;padding:12px 14px;background:#fff}
+.sh-body textarea.inp{line-height:1.6}
+.sh-check,.sh-sign{width:100%;min-height:56px;border-radius:14px;border:2px dashed #E3B3C3;background:#fff;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.sh-check.on{border-style:solid;border-color:var(--app);background:var(--app-tint);color:var(--app-dark);font-weight:700}
+.sh-sign{color:var(--stamp)}
+.sh-sign img{max-height:60px;max-width:100%}
+.sh-acts{display:flex;gap:8px;margin-top:10px}
+.sh-acts .btn{flex:1;padding:10px;font-size:14px;text-align:center}
+body.sheet-open .bar{visibility:hidden}
+body.sheet-open .wrap{padding-bottom:320px}
+.paper .cur{outline:3px solid var(--app)!important;outline-offset:1px;background:#FFE3EC!important}
 
 /* ---------- 작은 화면 (휴대폰·태블릿) ---------- */
 @media (max-width:820px){
@@ -1406,9 +1414,41 @@ const Board = { get() { return LS.get('board', null); }, save(b) { LS.set('board
 const boardLink = b => `${location.origin + location.pathname}?b=${b.id}&d=${b.deploy}`;
 async function pushBoard(b) {
   const forms = Forms.all();
-  const send = { id: b.id, title: b.title, desc: b.desc || '', items: b.items.filter(id => forms[id]).map(id => ({ id, title: forms[id].title, desc: forms[id].desc || '', due: forms[id].due || '' })) };
+  const send = { id: b.id, title: b.title, desc: b.desc || '', roster: b.roster || [], items: b.items.filter(id => forms[id]).map(id => ({ id, title: forms[id].title, desc: forms[id].desc || '', due: forms[id].due || '' })) };
   const j = await api(execOf(b.deploy), { a: 'putBoard', key: b.key, board: send }, { timeout: 40000 });
   if (!j.ok) throw new Error(friendly(j.error || '반 페이지를 저장하지 못했어요.'));
+}
+// 반 명단: "30301 김백영" 처럼 번호와 이름 (번호는 없어도 돼요)
+function parseRoster(text) {
+  const out = []; const seen = new Set();
+  String(text || '').split(/\r?\n/).forEach(line => {
+    const m = line.trim().match(/^(\d+)?[\s.,·\t-]*([^\d\t,]+?)\s*$/); if (!m || !m[2]) return;
+    const name = m[2].replace(/\s+/g, ''); if (!name || name.length > 12) return;
+    const key = (m[1] || '') + name; if (seen.has(key)) return; seen.add(key);
+    out.push({ n: m[1] || '', name });
+  });
+  return out;
+}
+const rosterLabel = r => (r.n ? r.n + ' ' : '') + r.name;
+const nameTokens = s => String(s || '').split(/[\s,()·/]+/).map(x => x.trim()).filter(Boolean);
+function rosterMissing(roster, items) {
+  const names = new Set(); items.forEach(it => { nameTokens(it.name).forEach(t => names.add(t)); Object.values(it.values || {}).forEach(v => typeof v === 'string' && v.length <= 12 && names.add(v.replace(/\s+/g, ''))); });
+  return roster.filter(r => !names.has(r.name));
+}
+function rosterEdit(b) {
+  modal((m, a) => {
+    const ta = h('textarea', { class: 'inp', rows: 10, placeholder: '한 줄에 한 명씩 번호와 이름을 써 주세요.\n30301 김백영\n30302 이영상\n…\n\n엑셀에서 번호·이름 두 칸을 복사해 붙여 넣어도 돼요.' });
+    ta.value = (b.roster || []).map(rosterLabel).join('\n');
+    const cnt = h('div', { class: 'hint' });
+    const upd = () => { const r = parseRoster(ta.value); cnt.textContent = r.length ? `${r.length}명 · 예: ${r.slice(0, 3).map(rosterLabel).join(', ')}${r.length > 3 ? ' …' : ''}` : '아직 명단이 없어요.'; };
+    ta.addEventListener('input', upd); upd();
+    m.append(h('h2', null, '👥 ' + b.title + ' 명단'), ta, cnt,
+      h('div', { class: 'box', style: { marginTop: '8px' } }, '학생은 처음 한 번 이 명단에서 자기 이름을 고르면, 그다음부터 이름·학번이 자동으로 들어가요. 취합표에는 아직 안 낸 학생이 따로 보여요.', h('br'), h('b', null, '반 링크를 가진 사람은 명단의 번호와 이름을 볼 수 있어요.'), ' 연락처 같은 다른 정보는 넣지 마세요.'),
+      h('div', { class: 'acts' }, h('button', { class: 'btn', onclick: a.close }, '취소'), h('button', { class: 'btn primary', async onclick() {
+        const prev = b.roster; b.roster = parseRoster(ta.value); const bz = busy('명단을 저장하는 중…');
+        try { await pushBoard(b); Board.save(b); bz.close(); a.close(); toast(`명단 ${b.roster.length}명을 저장했어요`); render(); } catch (e) { b.roster = prev; bz.close(); toast(e.message, 4500); }
+      } }, '저장')));
+  });
 }
 async function toggleBoard(form, on) {
   const b = Board.get(); if (!b) return;
@@ -1442,6 +1482,7 @@ function boardCard() {
       h('div', { class: 'row' },
         h('button', { class: 'btn primary', onclick: () => boardShare(b) }, '🔗 링크 · QR'),
         h('button', { class: 'btn', onclick() { try { location.href = boardLink(b); } catch (e) { go({ b: b.id, d: b.deploy }); } } }, '👀 학생 화면'),
+        h('button', { class: 'btn', onclick: () => rosterEdit(b) }, `👥 반 명단${b.roster?.length ? ' ' + b.roster.length + '명' : ''}`),
         h('button', { class: 'btn', onclick: () => boardEdit(b) }, '✏ 이름·안내'))),
     items.length ? h('ul', { class: 'blist' }, items.map(id => h('li', null, h('span', { class: 'bt' }, forms[id].title), forms[id].closed ? h('span', { class: 'pill' }, '마감') : null, forms[id].due ? h('span', { class: 'pill' }, forms[id].due.replace(/-/g, '.') + '까지') : null, h('button', { class: 'btn', onclick: () => toggleBoard(forms[id], false) }, '내리기'))))
       : h('div', { class: 'box', style: { marginTop: '10px' } }, '아직 올린 양식이 없어요. 아래 「내 양식」에서 🏫 우리반에 올리기를 눌러 보세요.'));
@@ -1490,6 +1531,15 @@ function viewBoard(root, p) {
       b.desc ? h('div', { class: 'bdesc' }, b.desc) : null,
       h('div', { class: 'hint' }, b.items.length ? '쓸 양식을 눌러 주세요.' : '')),
       offline ? h('div', { class: 'box', style: { marginBottom: '10px' } }, '인터넷이 불안정해서 저장해 둔 목록을 보여 드려요.') : null);
+    const roster = b.roster || []; const meKey = 'me.' + p.b; const me = LS.get(meKey, null);
+    if (roster.length && !me) {
+      const other = h('input', { class: 'inp', placeholder: '명단에 없으면 이름을 써 주세요', style: { flex: 1, minWidth: '0' } });
+      body.append(h('div', { class: 'card mepick' }, h('h3', null, '👤 내 이름을 골라 주세요'), h('div', { class: 'hint', style: { marginTop: '-6px' } }, '한 번만 고르면 이 기기에서는 이름이 자동으로 들어가요.'),
+        h('div', { class: 'megrid' }, roster.map(r => h('button', { class: 'mebtn', onclick() { LS.set(meKey, r); draw(b, offline); } }, r.n ? h('small', null, r.n) : null, r.name))),
+        h('div', { class: 'row', style: { marginTop: '10px' } }, other, h('button', { class: 'btn sq', onclick() { const v = other.value.trim(); if (!v) return; LS.set(meKey, { n: '', name: v.replace(/\s+/g, '') }); draw(b, offline); } }, '이 이름으로'))));
+      return;
+    }
+    if (me) body.append(h('div', { class: 'mebar' }, '👤 ', h('b', null, rosterLabel(me)), h('button', { class: 'linkbtn', onclick() { LS.del(meKey); draw(b, offline); } }, '내가 아니에요 · 바꾸기')));
     if (!b.items.length) { body.append(h('div', { class: 'card', style: { textAlign: 'center' } }, '아직 올라온 양식이 없어요.')); return; }
     const list = h('div', { class: 'blist2' });
     b.items.forEach(it => {
@@ -1516,66 +1566,6 @@ function viewBoard(root, p) {
    7. 작성 화면
    ================================================================ */
 
-/* 휴대폰용 「칸별로 쓰기」: 문서 대신 칸을 하나씩 크게 보여 줘요 (같은 내용을 함께 써요) */
-function renderList(form, ctx) {
-  const order = orderedFields(form).filter(f => !(f.type === 'sign' && ctx.sigOff));
-  const base = l => l.replace(/ \d+$/, '');
-  const repeat = new Set(order.filter(f => / \d+$/.test(f.label)).map(f => base(f.label)));
-  const box = h('div', { class: 'flist2' });
-  const field = (f, compact) => {
-    const v = ctx.values[f.id];
-    const lab = compact ? base(f.label) : f.label;
-    if (f.type === 'sign') {
-      const s = ctx.sig[f.id];
-      return h('div', { class: 'fq' + (compact ? ' c' : '') }, h('div', { class: 'fl' }, '✍ ' + lab),
-        h('button', { type: 'button', class: 'signbox', onclick: () => ctx.onSign(f.id) }, s ? h('img', { src: s, alt: lab }) : h('span', null, '눌러서 서명')));
-    }
-    let inp;
-    if (f.type === 'para') { inp = h('textarea', { class: 'inp', rows: 4, placeholder: f.ph || '', oninput: e => ctx.onChange(f.id, e.target.value) }); inp.value = v || ''; }
-    else { inp = h('input', { class: 'inp', type: f.type === 'date' ? 'date' : 'text', oninput: e => ctx.onChange(f.id, e.target.value), inputmode: /연락처|전화|휴대폰|학번|번호/.test(f.label) ? 'numeric' : null }); inp.value = v || ''; }
-    return h('label', { class: 'fq' + (compact ? ' c' : '') }, h('div', { class: 'fl' }, (f.type === 'date' ? '📅 ' : '') + lab), inp);
-  };
-  let i = 0, groupNo = 0;
-  while (i < order.length) {
-    const f = order[i];
-    // 체크 칸: 같은 줄 이름(예: 「장르: …」)끼리 한 상자에 골라요
-    if (f.type === 'check') {
-      const grp = f.label.includes(': ') ? f.label.split(': ')[0] : null;
-      const mem = [f]; let j = i + 1;
-      while (j < order.length && order[j].type === 'check' && (grp ? order[j].label.startsWith(grp + ': ') : !order[j].label.includes(': '))) mem.push(order[j++]);
-      box.append(h('div', { class: 'fq' }, h('div', { class: 'fl' }, grp ? '☑ ' + grp : '☑ 골라 주세요'),
-        h('div', { class: 'chips2' }, mem.map(m => {
-          const t = grp ? m.label.slice(grp.length + 2) : m.label;
-          const b = h('button', { type: 'button', class: 'chip2' + (ctx.values[m.id] ? ' on' : ''), 'aria-pressed': !!ctx.values[m.id], onclick() { const nv = !ctx.values[m.id]; ctx.onChange(m.id, nv); b.classList.toggle('on', nv); b.setAttribute('aria-pressed', nv); } }, t);
-          return b;
-        }))));
-      i = j; continue;
-    }
-    // 같은 칸이 여러 줄 반복되는 표(참여 학생 명단 등): 한 사람씩 묶어요
-    if (repeat.has(base(f.label))) {
-      const rows = [];
-      while (i < order.length && repeat.has(base(order[i].label)) && order[i].type !== 'check') {
-        const row = []; const seen = new Set();
-        while (i < order.length && repeat.has(base(order[i].label)) && order[i].type !== 'check' && !seen.has(base(order[i].label))) { seen.add(base(order[i].label)); row.push(order[i++]); }
-        rows.push(row);
-      }
-      const used = r => r.some(x => (x.type === 'sign' ? ctx.sig[x.id] : String(ctx.values[x.id] || '').trim()));
-      let showN = Math.max(1, rows.reduce((n, r, k) => used(r) ? k + 1 : n, 0));
-      const holder = h('div', { class: 'fgroup' });
-      const head = rows[0].map(x => base(x.label)).join(' · ');
-      const paint = () => {
-        holder.innerHTML = '';
-        holder.append(h('div', { class: 'fgh' }, `👥 ${head}`));
-        rows.slice(0, showN).forEach((r, k) => holder.append(h('div', { class: 'frow' }, h('div', { class: 'frn' }, `${k + 1}`), h('div', { class: 'frf' }, r.map(x => field(x, true))))));
-        if (showN < rows.length) holder.append(h('button', { type: 'button', class: 'btn more', onclick() { showN++; paint(); } }, `＋ 한 명 더 (최대 ${rows.length}명)`));
-      };
-      paint(); box.append(holder); groupNo++;
-      continue;
-    }
-    box.append(field(f)); i++;
-  }
-  return box;
-}
 
 function viewFill(root, form, { owner, deploy, offline, from } = {}) {
   const draftKey = 'draft.' + form.id, mineKey = 'mine.' + form.id;
@@ -1585,6 +1575,17 @@ function viewFill(root, form, { owner, deploy, offline, from } = {}) {
   const order = orderedFields(form);
   const sigOff = form.sigMode === 'none';
   const shared = !!deploy;
+  const me = from ? LS.get('me.' + from, null) : null;
+  if (me) {
+    const rb = LS.get('rboard.' + from, null) || {};
+    const gm = String(rb.title || '').match(/(\d+)\s*학년\s*(\d+)\s*반/);
+    const fillOnce = (re, v) => { if (!v) return; const f = order.find(x => x.type === 'text' && re.test(x.label)); if (f && !String(st.values[f.id] || '').trim()) st.values[f.id] = v; };
+    fillOnce(/^(이름|성명|학생명|학생 이름|대표자 이름)$/, me.name);
+    if (me.n && me.n.length >= 4) fillOnce(/^학번$/, me.n);
+    if (me.n && me.n.length <= 2) fillOnce(/^번(호)?$/, String(+me.n));
+    if (me.n && me.n.length >= 4) fillOnce(/^번(호)?$/, String(+me.n.slice(-2)));
+    if (gm) { fillOnce(/^학년$/, gm[1]); fillOnce(/^반$/, gm[2]); }
+  }
   const url = deploy ? execOf(deploy) : null;
   let savedT;
 
@@ -1606,21 +1607,22 @@ function viewFill(root, form, { owner, deploy, offline, from } = {}) {
     onSign(id) { signPad(form.fields[id].label, st.sig[id], data => { if (data) st.sig[id] = data; else delete st.sig[id]; persist(); redraw(); }); }
   };
   const docHost = h('div', { style: { overflowX: 'auto', WebkitOverflowScrolling: 'touch' } });
-  const listHost = h('div');
   let mounted, big = false;
-  // 휴대폰처럼 좁은 화면은 처음에 「칸별로 쓰기」로 열어요
-  let mode = LS.get('fillMode', null) || (innerWidth < 700 ? 'list' : 'doc');
+  // 휴대폰·태블릿(손가락으로 누르는 화면): 칸을 누르면 아래에서 큰 입력창이 올라와요
+  const touchUI = () => innerWidth < 760 || matchMedia('(pointer:coarse)').matches;
   const redraw = () => {
-    docHost.innerHTML = ''; listHost.innerHTML = '';
-    docHost.style.display = mode === 'doc' ? '' : 'none'; listHost.style.display = mode === 'list' ? '' : 'none';
-    zoomBtn.style.display = mode === 'doc' && innerWidth < 700 ? '' : 'none';
-    $$('.seg button', modeSeg).forEach(b => b.classList.toggle('on', b.dataset.m === mode));
-    if (mode === 'doc') mounted = mountDoc(docHost, renderDoc(form, 'fill', ctx), form, { big: () => big });
-    else listHost.append(renderList(form, ctx));
+    docHost.innerHTML = '';
+    zoomBtn.style.display = innerWidth < 700 ? '' : 'none';
+    mounted = mountDoc(docHost, renderDoc(form, 'fill', ctx), form, { big: () => big });
+    if (touchUI()) $$('.paper input, .paper textarea', docHost).forEach(el => { el.readOnly = true; el.setAttribute('inputmode', 'none'); });
   };
-  const modeSeg = h('div', { class: 'modebar' }, h('div', { class: 'seg' },
-    h('button', { 'data-m': 'list', onclick() { mode = 'list'; LS.set('fillMode', mode); redraw(); } }, '📝 칸별로 쓰기'),
-    h('button', { 'data-m': 'doc', onclick() { mode = 'doc'; LS.set('fillMode', mode); redraw(); } }, '📄 문서 모양')));
+  // 문서 안 칸을 누르면 입력창 열기
+  docHost.addEventListener('click', e => {
+    if (!touchUI()) return;
+    const el = e.target.closest('[data-f]'); if (!el || !docHost.contains(el)) return;
+    e.preventDefault(); e.stopPropagation();
+    openSheet(el.dataset.f);
+  }, true);
   const zoomBtn = h('button', { class: 'btn', style: { marginBottom: '8px' }, onclick() { big = !big; zoomBtn.textContent = big ? '🔍 화면에 맞추기' : '🔍 크게 보기 (옆으로 밀어 보기)'; mounted && mounted.fit(); } }, '🔍 크게 보기 (옆으로 밀어 보기)');
 
   const backBtn = from ? h('button', { class: 'btn', onclick: () => go({ b: from, d: deploy }) }, '← 우리반 페이지') : null;
@@ -1641,9 +1643,8 @@ function viewFill(root, form, { owner, deploy, offline, from } = {}) {
     h('div', { class: 'ftitle' }, h('h2', null, form.title), hasSign ? h('span', { class: 'pill' }, '✍ 손서명 칸이 있어요') : null, due),
     form.desc ? h('div', { class: 'box blue', style: { marginBottom: '8px', whiteSpace: 'pre-wrap' } }, form.desc) : null,
     statusBox,
-    modeSeg,
-    h('div', { class: 'note' }, '색칠된 곳에 쓰세요. 쓰는 동안 이 기기에 임시로 저장돼요. 두 보기는 같은 내용이라 언제든 바꿔 볼 수 있어요.'),
-    zoomBtn, docHost, listHost,
+    h('div', { class: 'note' }, touchUI() ? '색칠된 칸을 누르면 아래에서 쓰는 창이 열려요. 쓰는 동안 이 기기에 임시로 저장돼요.' : '색칠된 곳을 눌러 쓰세요. 쓰는 동안 이 기기에 임시로 저장돼요.'),
+    zoomBtn, docHost,
     h('div', { class: 'bar' }, cnt,
       h('button', { class: 'btn sq', onclick: async () => { if (await confirmBox('처음부터 다시', '쓴 내용과 서명을 모두 지울까요?', '모두 지우기', true)) { for (const k in st.values) delete st.values[k]; for (const k in st.sig) delete st.sig[k]; persist(); redraw(); } } }, '처음부터 다시'),
       h('button', { class: 'btn sq', onclick: () => printDocs([{ form, values: st.values, sig: st.sig }]) }, '🖨 인쇄'),
@@ -1651,13 +1652,61 @@ function viewFill(root, form, { owner, deploy, offline, from } = {}) {
     credit()));
   redraw(); updCount();
 
+
+  // ---------- 휴대폰용 입력창 (아래에서 올라와요) ----------
+  const seq = order.filter(f => !(f.type === 'sign' && sigOff));
+  let sheetEl = null;
+  function syncDoc(id) {
+    const f = form.fields[id]; const el = $(`[data-f="${id}"]`, docHost); if (!el) return;
+    if (f.type === 'check') return; // onChange가 이미 고쳐요
+    if (el.matches('input,textarea')) el.value = st.values[id] || '';
+  }
+  function closeSheet() { if (sheetEl) { sheetEl.remove(); sheetEl = null; document.body.classList.remove('sheet-open'); $$('.paper .cur', docHost).forEach(x => x.classList.remove('cur')); } }
+  function openSheet(id) {
+    closeSheet();
+    const k = seq.findIndex(f => f.id === id); if (k < 0) return;
+    const f = seq[k];
+    $$('.paper .cur', docHost).forEach(x => x.classList.remove('cur'));
+    const target = $(`[data-f="${id}"]`, docHost);
+    const hl = target && (target.closest('.fcell') || target.closest('.finl') || target);
+    if (hl) { hl.classList.add('cur'); setTimeout(() => hl.scrollIntoView({ block: 'center', behavior: 'smooth' }), 60); }
+    let input;
+    const body = h('div', { class: 'sh-body' });
+    if (f.type === 'check') {
+      const on = !!st.values[id];
+      input = h('button', { type: 'button', class: 'sh-check' + (on ? ' on' : ''), onclick() { const v = !st.values[id]; ctx.onChange(id, v); input.classList.toggle('on', v); input.textContent = v ? '☑ 체크했어요 (다시 누르면 풀려요)' : '□ 눌러서 체크하기'; } }, on ? '☑ 체크했어요 (다시 누르면 풀려요)' : '□ 눌러서 체크하기');
+    } else if (f.type === 'sign') {
+      input = h('button', { type: 'button', class: 'sh-sign', onclick() { closeSheet(); ctx.onSign(id); } }, st.sig[id] ? h('img', { src: st.sig[id], alt: '서명' }) : '✍ 눌러서 서명하기');
+    } else if (f.type === 'para') {
+      input = h('textarea', { class: 'inp', rows: 5, placeholder: f.ph || '', oninput(e) { ctx.onChange(id, e.target.value); syncDoc(id); } }); input.value = st.values[id] || '';
+    } else {
+      input = h('input', { class: 'inp', type: f.type === 'date' ? 'date' : 'text', enterkeyhint: 'next', inputmode: /연락처|전화|휴대폰|학번|번호|학년|^반$|^번$/.test(f.label) ? 'numeric' : null,
+        oninput(e) { ctx.onChange(id, e.target.value); syncDoc(id); }, onkeydown(e) { if (e.key === 'Enter') { e.preventDefault(); move(1); } } });
+      input.value = st.values[id] || '';
+    }
+    body.append(input);
+    const move = d => { const n = seq[k + d]; if (n) openSheet(n.id); else closeSheet(); };
+    sheetEl = h('div', { class: 'sheet', role: 'dialog', 'aria-label': f.label },
+      h('div', { class: 'sh-top' }, h('span', { class: 'sh-pos' }, `${k + 1} / ${seq.length}`), h('b', { class: 'sh-label' }, (ICON[f.type] || '') + ' ' + f.label), h('button', { class: 'sh-x', 'aria-label': '닫기', onclick: closeSheet }, '✕')),
+      body,
+      h('div', { class: 'sh-acts' },
+        h('button', { class: 'btn sq', disabled: k === 0 || null, onclick: () => move(-1) }, '‹ 이전'),
+        h('button', { class: 'btn sq', disabled: k === seq.length - 1 || null, onclick: () => move(1) }, '다음 ›'),
+        h('button', { class: 'btn primary sq', onclick: closeSheet }, '완료')));
+    document.body.appendChild(sheetEl); document.body.classList.add('sheet-open');
+    if (input.matches('input,textarea')) setTimeout(() => input.focus(), 80);
+  }
+  cleanup.push(closeSheet);
+
   function nameGuess() {
+    if (me) return rosterLabel(me);
     if (form.nameField && st.values[form.nameField]) return String(st.values[form.nameField]).trim();
     if (mine?.name) return mine.name;
     const nf = order.find(f => f.type === 'text' && /이름|성명/.test(f.label) && st.values[f.id]);
     return nf ? String(st.values[nf.id]).trim() : '';
   }
   function doSubmit() {
+    closeSheet();
     if (form.closed) { toast('마감된 양식이에요.'); return; }
     const empty = order.filter(f => f.type !== 'check' && !(f.type === 'sign') && !String(st.values[f.id] || '').trim()).length;
     const needSig = hasSign && !Object.keys(st.sig).length;
@@ -1973,6 +2022,12 @@ function viewCollect(root, form) {
           h('button', { class: 'btn', onclick: () => shareModal(form) }, '🔗 링크 · QR'))),
       shared && sigF.length && form.sigMode === 'server' ? h('div', { class: 'box', style: { marginBottom: '8px' } }, '✍ 서명 그림이 선생님 스프레드시트에 저장돼 있어요. 취합이 끝나면 아래 「취합 끝 · 서버에서 지우기」로 지워 주세요.') : null,
       !shared ? h('div', { class: 'box', style: { marginBottom: '8px' } }, '링크로 나누지 않은 양식이라, 이 기기에서 낸 것만 보여요.') : null,
+      (() => {
+        const bd = Board.get(); if (!bd || !bd.items.includes(form.id) || !(bd.roster || []).length) return null;
+        const miss = rosterMissing(bd.roster, items);
+        return h('div', { class: 'card missing' }, h('div', { class: 'mh' }, `📋 ${bd.title} 명단 ${bd.roster.length}명 중 `, h('b', null, `${bd.roster.length - miss.length}명`), ' 냈어요', miss.length ? ` · 아직 안 낸 학생 ${miss.length}명` : ' · 모두 냈어요 🎉'),
+          miss.length ? h('div', { class: 'chips3' }, miss.map(r => h('span', null, rosterLabel(r)))) : null);
+      })(),
       items.length ? seg : null,
       h('div', { class: 'tblwrap' }, tbl),
       h('div', { class: 'card', style: { marginTop: '14px' } }, h('h3', null, '받기 관리'),
