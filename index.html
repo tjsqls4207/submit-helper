@@ -1019,7 +1019,8 @@ const orderedFields = f => fieldOrder(f).map(id => f.fields[id]).filter(Boolean)
 const ICON = { text: '가', para: '¶', check: '✓', date: '📅', sign: '✍' };
 const TYPE_NAME = { text: '글자', para: '여러 줄 글', check: '체크(☑)', date: '날짜', sign: '서명' };
 
-function bd(s) { return s ? `${Math.max(0.1, s.w)}mm solid ${s.c}` : 'none'; }
+// 화면에서 작게 줄여도 선이 사라지지 않게, 최소 굵기(--bmin)를 둬요
+function bd(s) { return s ? `max(var(--bmin, 0px), ${Math.max(0.1, s.w)}mm) solid ${s.c}` : 'none'; }
 function fmtDate(v, year) {
   if (!v) return '';
   const [y, mo, d] = v.split('-'); return `${y}. ${+mo}. ${+d}.`;
@@ -1162,6 +1163,9 @@ function mountDoc(host, doc, form, { maxW, big } = {}) {
     const avail = Math.min(maxW || 1e9, host.clientWidth || pw);
     let s = Math.min(1, avail / pw);
     if (big && big()) s = Math.max(s, 0.95);
+    // 휴대폰처럼 많이 줄일 때 얇은 표 선이 사라지지 않도록 (실제 화면에서 1px 이상)
+    const dpr = Math.min(1.5, window.devicePixelRatio || 1);
+    doc.style.setProperty('--bmin', Math.min(2.5, 1 / (s * dpr)).toFixed(3) + 'px');
     doc.style.transform = `scale(${s})`;
     wrap.style.width = pw * s + 'px'; wrap.style.height = ph * s + 'px';
   };
