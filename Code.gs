@@ -14,12 +14,13 @@
  * 주소가 그대로 유지돼요. ("새 배포"를 하면 주소가 바뀌어요.)
  */
 
-var VERSION = 2;
+var VERSION = 3;
 var BOARDS_SHEET = '반 페이지';
 var MARKS_SHEET = '확인';
 var FORMS_SHEET = '양식';
 var CHUNK = 45000;          // 셀 하나에 넣을 최대 글자 수 (구글 시트 한도 50,000)
 var MAX_CHUNKS = 40;
+var PHOTO_COLS = 4;         // 사진 한 장을 셀 4칸에 나눠 저장해요 (최대 약 18만 글자)
 
 /* ---------- 입구 ---------- */
 
@@ -127,7 +128,7 @@ function putForm_(req) {
   }
   sh.getRange(row, 9, 1, MAX_CHUNKS).setValues([chunks]);
   ensureSubSheet_(subName, f);
-  return { ok: true, id: f.id, sheet: subName };
+  return { ok: true, id: f.id, sheet: subName, version: VERSION };
 }
 
 function getForm_(id) {
@@ -156,16 +157,21 @@ function uniqueSheetName_(base) {
 
 function headerFor_(f) {
   var head = ['제출 번호', '이름', '처음 낸 때', '마지막 낸 때'];
-  var data = [], sigs = [];
+  var data = [], sigs = [], photos = [];
   var list = Array.isArray(f.fields) ? f.fields
     : (f.order || Object.keys(f.fields || {})).map(function (id) { return f.fields[id]; }).filter(function (x) { return x; });
   list.forEach(function (fd) {
-    if (fd.type === 'sign') sigs.push(fd); else data.push(fd);
+    if (fd.type === 'sign') sigs.push(fd); else if (fd.type === 'photo') photos.push(fd); else data.push(fd);
   });
   data.forEach(function (fd) { head.push(fd.label); });
   head.push('원본(앱용)');
   sigs.forEach(function (fd) { head.push('서명 그림: ' + fd.label); });
-  return { head: head, data: data, sigs: sigs };
+  photos.forEach(function (fd) { for (var c = 0; c < PHOTO_COLS; c++) head.push(photoHead_(fd, c)); });
+  return { head: head, data: data, sigs: sigs, photos: photos };
+}
+
+function photoHead_(fd, c) {
+  return '사진: ' + fd.label + (c ? ' (' + (c + 1) + ')' : '');
 }
 
 function buildRow_(H, sid, name, first, last, values, sig) {
@@ -175,6 +181,11 @@ function buildRow_(H, sid, name, first, last, values, sig) {
   H.sigs.forEach(function (fd) {
     var s = (sig || {})[fd.id] || '';
     row.push(s.length > 49000 ? '(서명 그림이 너무 커서 저장하지 못했어요)' : s);
+  });
+  H.photos.forEach(function (fd) {
+    var s = String((sig || {})[fd.id] || '');
+    if (s.length > CHUNK * PHOTO_COLS) s = '(사진이 너무 커서 저장하지 못했어요)';
+    for (var c = 0; c < PHOTO_COLS; c++) row.push(s.slice(c * CHUNK, (c + 1) * CHUNK));
   });
   return row;
 }
@@ -197,6 +208,11 @@ function ensureSubSheet_(name, f) {
       var values = {}; try { values = JSON.parse(r[jcol] || '{}'); } catch (x) {}
       var sig = {};
       oldHead.forEach(function (hd, k) { if (byLabel[hd] && r[k]) sig[byLabel[hd]] = r[k]; });
+      H.photos.forEach(function (fd) {
+        var parts = '';
+        for (var c = 0; c < PHOTO_COLS; c++) { var k = oldHead.indexOf(photoHead_(fd, c)); if (k >= 0) parts += String(r[k] || ''); }
+        if (parts) sig[fd.id] = parts;
+      });
       var nr = buildRow_(H, r[0], r[1], r[2], r[3], values, sig);
       while (nr.length < w) nr.push('');
       return nr;
@@ -262,6 +278,12 @@ function list_(req) {
       try { values = JSON.parse(r[vcol] || '{}'); } catch (x) {}
       var sig = {};
       H.sigs.forEach(function (fd, k) { if (r[vcol + 1 + k]) sig[fd.id] = r[vcol + 1 + k]; });
+      var pcol = vcol + 1 + H.sigs.length;
+      H.photos.forEach(function (fd, k) {
+        var ph = '';
+        for (var c = 0; c < PHOTO_COLS; c++) ph += String(r[pcol + k * PHOTO_COLS + c] || '');
+        if (ph) sig[fd.id] = ph;
+      });
       items.push({ sid: r[0], name: r[1], at: String(r[2]), updated: String(r[3]), values: values, sig: sig });
     });
   }
