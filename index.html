@@ -174,6 +174,13 @@ header.top h1 .maker{font:700 10.5px "Noto Sans KR",sans-serif;color:var(--app);
 .bi-go{flex:none;font-weight:700;color:var(--app);font-size:14px}
 
 .mepick h3{margin:0 0 10px}
+.bbox{border:1px solid var(--line);background:#FFF6F9;border-radius:14px;padding:12px 14px;margin-top:10px}
+.newb{margin-top:12px}
+.pbl{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.pbi{display:flex;align-items:center;gap:10px;border:1.5px solid #EDC3D1;background:#fff;border-radius:12px;padding:10px 12px;cursor:pointer;font-size:14px;text-align:left}
+.pbi .ck{width:22px;height:22px;border-radius:6px;border:2px solid var(--app-soft);display:grid;place-items:center;color:#fff;font-size:13px;flex:none}
+.pbi.on{border-color:var(--app);background:var(--app-tint)}
+.pbi.on .ck{background:var(--app);border-color:var(--app)}
 .lockcard{text-align:center;padding:28px 22px;margin-top:20px}
 .lockcard h2{margin:6px 0 4px}
 .lockic{font-size:40px}
@@ -510,7 +517,7 @@ function header(right) {
       h('div', null, h('h1', null, APP_NAME, h('span', { class: 'maker' }, 'made by ' + MAKER)), h('div', { class: 'sub' }, '학교 양식을 모양 그대로 작성 · 서명 · 제출'))),
     right ? h('div', { class: 'right' }, right) : null);
 }
-const BUILD = '12.15-3';
+const BUILD = '12.15-4';
 const credit = () => h('footer', { class: 'credit' }, h('div', { class: 'by' }, '🎬 ' + MAKER + '이 만들었어요'), h('div', { class: 'ver' }, '판 ' + BUILD));
 
 /* ---------------- 관리자 잠금 (이 기기의 선생님 화면) ---------------- */
@@ -574,7 +581,7 @@ function forgotLock() {
   modal((m, a) => {
     const t = h('input', { class: 'inp', placeholder: '지우기' });
     m.append(h('h2', null, '비밀번호를 잊었을 때'),
-      h('div', { style: { fontSize: '13.5px' } }, '비밀번호는 이 기기에만 숨겨서 저장돼 있어 찾아 드릴 수 없어요. 잠금을 풀려면 이 기기의 제출 도우미 자료(양식 목록 · 관리 열쇠 · 반 페이지 · 연결 정보)를 모두 지워야 해요.'),
+      h('div', { style: { fontSize: '13.5px' } }, '비밀번호는 이 기기에만 숨겨서 저장돼 있어 찾아 드릴 수 없어요. 잠금을 풀려면 이 기기의 제출 도우미 자료(양식 목록 · 관리 열쇠 · 내 페이지 · 연결 정보)를 모두 지워야 해요.'),
       h('div', { class: 'box', style: { marginTop: '10px' } }, '학생들이 낸 내용은 구글 스프레드시트에 그대로 있어요. 따로 적어 둔 ', h('b', null, '관리 링크'), '로 열면 양식과 취합표를 다시 불러올 수 있어요.'),
       h('label', { class: 'lbl' }, '정말 지우려면 「지우기」라고 써 주세요'), t,
       h('div', { class: 'acts' }, h('button', { class: 'btn', onclick: a.close }, '취소'), h('button', { class: 'btn danger', onclick() {
@@ -607,7 +614,7 @@ function adminSettings() {
       Lock.off(); a.close(); toast('잠금을 없앴어요'); render();
     }
     m.append(h('h2', null, on ? '🔒 관리자 설정' : '🔓 관리자 비밀번호 정하기'),
-      h('div', { class: 'hint', style: { marginTop: '-4px' } }, '이 기기(브라우저)에서 양식 목록 · 고치기 · 취합 화면을 열 때 비밀번호를 물어요. 학생이 쓰는 화면(양식 링크 · 반 페이지)은 잠기지 않아요.'),
+      h('div', { class: 'hint', style: { marginTop: '-4px' } }, '이 기기(브라우저)에서 양식 목록 · 고치기 · 취합 화면을 열 때 비밀번호를 물어요. 학생이 쓰는 화면(양식 링크 · 페이지 링크)은 잠기지 않아요.'),
       on ? h('label', { class: 'lbl' }, '지금 비밀번호') : null, on ? cur : null,
       h('label', { class: 'lbl' }, on ? '새 비밀번호 (바꿀 때만)' : '비밀번호'), p1,
       h('label', { class: 'lbl' }, on ? '새 비밀번호 한 번 더' : '비밀번호 한 번 더'), p2,
@@ -1407,7 +1414,7 @@ function render() {
    ================================================================ */
 function viewHome(root) {
   const forms = Object.values(Forms.all()).sort((a, b) => (b.created || 0) - (a.created || 0));
-  const board = Board.get();
+  const boards = Boards.all();
   const fileIn = $('#fileIn');
   const drop = h('button', { class: 'drop', onclick: () => fileIn.click() },
     h('div', { class: 'ico' }, '📄'), h('div', { class: 'big' }, '양식 파일을 여기에 끌어 놓거나 눌러서 고르세요'),
@@ -1435,7 +1442,12 @@ function viewHome(root) {
         h('button', { class: 'btn primary', onclick: () => go({ f: f.id }) }, '작성'),
         h('button', { class: 'btn', onclick: () => go({ f: f.id, v: 'edit' }) }, '고치기'),
         h('button', { class: 'btn', onclick: () => go({ f: f.id, v: 'collect' }) }, '취합'),
-        board ? (board.items.includes(f.id) ? h('button', { class: 'btn on', title: '우리반 페이지에서 내리기', onclick: () => toggleBoard(f, false) }, '🏫 올림 ✓') : h('button', { class: 'btn', onclick: () => toggleBoard(f, true) }, '🏫 우리반에 올리기')) : null,
+        (() => {
+          if (!boards.length) return null;
+          const n = boards.filter(b => b.items.includes(f.id)).length;
+          if (boards.length === 1) { const b = boards[0]; return n ? h('button', { class: 'btn on', title: `「${b.title}」에서 내리기`, onclick: () => toggleBoard(f, false, b) }, '📌 올림 ✓') : h('button', { class: 'btn', onclick: () => toggleBoard(f, true, b) }, `📌 「${b.title}」에 올리기`); }
+          return h('button', { class: 'btn' + (n ? ' on' : ''), onclick: () => pickBoards(f) }, n ? `📌 ${n}곳에 올림` : '📌 페이지에 올리기');
+        })(),
         h('button', { class: 'btn', 'aria-label': f.title + ' 지우기', onclick: async () => {
           if (await confirmBox('양식 지우기', `「${f.title}」을(를) 이 기기에서 지울까요? 스프레드시트에 모인 내용은 그대로 남아요.`, '지우기', true)) { Forms.remove(f.id); render(); }
         } }, '지우기'))));
@@ -1444,7 +1456,7 @@ function viewHome(root) {
   root.append(h('div', { class: 'wrap' }, header(),
     h('div', { class: 'stack' },
       h('div', { class: 'grid2' }, drop, how),
-      boardCard(),
+      boardsCard(),
       h('div', { class: 'card' }, h('h3', null, '내 양식'), list),
       connectPanel()),
     credit()));
@@ -1562,13 +1574,22 @@ function guideModal() {
 /* ================================================================
    6-1. 우리반 페이지 — 반 링크 하나로 담임이 올린 양식을 골라 써요
    ================================================================ */
-const Board = { get() { return LS.get('board', null); }, save(b) { LS.set('board', b); } };
+const Boards = {
+  all() {
+    let list = LS.get('boards', null);
+    if (!list) { const old = LS.get('board', null); list = old ? [old] : []; LS.set('boards', list); }
+    return list;
+  },
+  get(id) { return this.all().find(b => b.id === id) || null; },
+  save(b) { const list = this.all(); const i = list.findIndex(x => x.id === b.id); if (i >= 0) list[i] = b; else list.push(b); LS.set('boards', list); },
+  remove(id) { LS.set('boards', this.all().filter(b => b.id !== id)); }
+};
 const boardLink = b => `${location.origin + location.pathname}?b=${b.id}&d=${b.deploy}`;
 async function pushBoard(b) {
   const forms = Forms.all();
   const send = { id: b.id, title: b.title, desc: b.desc || '', roster: b.roster || [], items: b.items.filter(id => forms[id]).map(id => ({ id, title: forms[id].title, desc: forms[id].desc || '', due: forms[id].due || '' })) };
   const j = await api(execOf(b.deploy), { a: 'putBoard', key: b.key, board: send }, { timeout: 40000 });
-  if (!j.ok) throw new Error(friendly(j.error || '반 페이지를 저장하지 못했어요.'));
+  if (!j.ok) throw new Error(friendly(j.error || '페이지를 저장하지 못했어요.'));
 }
 // 반 명단: "30301 김백영" 처럼 번호와 이름 (번호는 없어도 돼요)
 function parseRoster(text) {
@@ -1595,59 +1616,77 @@ function rosterEdit(b) {
     const upd = () => { const r = parseRoster(ta.value); cnt.textContent = r.length ? `${r.length}명 · 예: ${r.slice(0, 3).map(rosterLabel).join(', ')}${r.length > 3 ? ' …' : ''}` : '아직 명단이 없어요.'; };
     ta.addEventListener('input', upd); upd();
     m.append(h('h2', null, '👥 ' + b.title + ' 명단'), ta, cnt,
-      h('div', { class: 'box', style: { marginTop: '8px' } }, '학생은 처음 한 번 이 명단에서 자기 이름을 고르면, 그다음부터 이름·학번이 자동으로 들어가요. 취합표에는 아직 안 낸 학생이 따로 보여요.', h('br'), h('b', null, '반 링크를 가진 사람은 명단의 번호와 이름을 볼 수 있어요.'), ' 연락처 같은 다른 정보는 넣지 마세요.'),
+      h('div', { class: 'box', style: { marginTop: '8px' } }, '학생은 처음 한 번 이 명단에서 자기 이름을 고르면, 그다음부터 이름·학번이 자동으로 들어가요. 취합표에는 아직 안 낸 학생이 따로 보여요.', h('br'), h('b', null, '페이지 링크를 가진 사람은 명단의 번호와 이름을 볼 수 있어요.'), ' 연락처 같은 다른 정보는 넣지 마세요.'),
       h('div', { class: 'acts' }, h('button', { class: 'btn', onclick: a.close }, '취소'), h('button', { class: 'btn primary', async onclick() {
         const prev = b.roster; b.roster = parseRoster(ta.value); const bz = busy('명단을 저장하는 중…');
-        try { await pushBoard(b); Board.save(b); bz.close(); a.close(); toast(`명단 ${b.roster.length}명을 저장했어요`); render(); } catch (e) { b.roster = prev; bz.close(); toast(e.message, 4500); }
+        try { await pushBoard(b); Boards.save(b); bz.close(); a.close(); toast(`명단 ${b.roster.length}명을 저장했어요`); render(); } catch (e) { b.roster = prev; bz.close(); toast(e.message, 4500); }
       } }, '저장')));
   });
 }
-async function toggleBoard(form, on) {
-  const b = Board.get(); if (!b) return;
+async function toggleBoard(form, on, b) {
+  if (!b) return;
   if (on) {
     if (!(await ensureShared(form, { quiet: true }))) return;
     if (form.share.deploy !== b.deploy) { toast('이 양식은 다른 스프레드시트에 연결돼 있어서 올릴 수 없어요.', 4000); return; }
     if (!b.items.includes(form.id)) b.items.push(form.id);
   } else b.items = b.items.filter(id => id !== form.id);
-  const bz = busy(on ? '우리반 페이지에 올리는 중…' : '우리반 페이지에서 내리는 중…');
-  try { await pushBoard(b); Board.save(b); bz.close(); toast(on ? `「${form.title}」을(를) 올렸어요` : '내렸어요'); render(); }
+  const bz = busy(on ? `「${b.title}」에 올리는 중…` : `「${b.title}」에서 내리는 중…`);
+  try { await pushBoard(b); Boards.save(b); bz.close(); toast(on ? `「${form.title}」을(를) 「${b.title}」에 올렸어요` : '내렸어요'); render(); }
   catch (e) { bz.close(); toast(e.message, 4500); }
 }
-function boardCard() {
-  const b = Board.get(); const cu = collectorUrl();
-  const card = h('div', { class: 'card board' }, h('h3', null, '🏫 우리반 페이지'));
-  if (!b) {
-    card.append(h('div', { class: 'hint', style: { marginTop: 0 } }, '반 링크 하나만 나눠 주면, 학생들이 선생님이 올려 둔 양식 가운데 골라서 쓸 수 있어요. 양식을 올리고 내려도 링크는 그대로예요.'));
-    if (!cu || !canShareLinks()) { card.append(h('div', { class: 'box', style: { marginTop: '10px' } }, !cu ? '먼저 아래 「📗 내 스프레드시트에 연결」을 해 주세요.' : '인터넷 주소(웹)에 올린 사이트에서 만들 수 있어요.')); return card; }
-    const nm = h('input', { class: 'inp', value: '3학년 3반', placeholder: '예: 3학년 3반', style: { flex: 1, minWidth: '160px' }, 'aria-label': '반 이름' });
-    card.append(h('div', { class: 'row', style: { marginTop: '10px' } }, nm, h('button', { class: 'btn primary sq', async onclick() {
-      const nb = { id: uid(12), key: uid(24), title: nm.value.trim() || '우리반', desc: '', items: [], deploy: deployOf(cu) };
-      const bz = busy('반 페이지를 만드는 중…');
-      try { await pushBoard(nb); Board.save(nb); bz.close(); toast('반 페이지를 만들었어요'); render(); } catch (e) { bz.close(); toast(e.message, 5000); }
-    } }, '만들기')));
-    return card;
+function pickBoards(form) {
+  const list = Boards.all();
+  modal((m, a) => {
+    m.append(h('h2', null, '📌 ' + form.title), h('div', { class: 'hint', style: { marginTop: '-4px' } }, '올릴 페이지를 누르세요. 다시 누르면 내려요.'),
+      h('div', { class: 'pbl' }, list.map(b => { const on = b.items.includes(form.id);
+        return h('button', { class: 'pbi' + (on ? ' on' : ''), async onclick() { a.close(); await toggleBoard(form, !on, b); pickBoards(form); } }, h('span', { class: 'ck' }, on ? '✔' : ''), h('span', null, b.title)); })),
+      h('div', { class: 'acts' }, h('button', { class: 'btn primary', onclick: a.close }, '닫기')));
+  });
+}
+function boardsCard() {
+  const list = Boards.all(); const cu = collectorUrl();
+  const card = h('div', { class: 'card board' }, h('h3', null, '📚 내 페이지'),
+    h('div', { class: 'hint', style: { marginTop: '-4px' } }, '반·수업·행사마다 페이지를 만들어 링크 하나로 나눠 주세요. 학생들은 그 페이지에 올린 양식 가운데 골라서 써요. 양식을 올리고 내려도 링크는 그대로예요.'));
+  list.forEach(b => card.append(boardBox(b)));
+  if (!cu || !canShareLinks()) { card.append(h('div', { class: 'box', style: { marginTop: '10px' } }, !cu ? '먼저 아래 「📗 내 스프레드시트에 연결」을 해 주세요.' : '인터넷 주소(웹)에 올린 사이트에서 만들 수 있어요.')); return card; }
+  const nm = h('input', { class: 'inp', placeholder: '새 페이지 이름 (예: 2학년 영상 촬영 수업)', style: { flex: 1, minWidth: '200px' }, 'aria-label': '새 페이지 이름', onkeydown(e) { if (e.key === 'Enter') make(); } });
+  async function make() {
+    const title = nm.value.trim(); if (!title) { nm.focus(); toast('페이지 이름을 써 주세요'); return; }
+    const nb = { id: uid(12), key: uid(24), title, desc: '', items: [], deploy: deployOf(cu) };
+    const bz = busy('페이지를 만드는 중…');
+    try { await pushBoard(nb); Boards.save(nb); bz.close(); toast(`「${title}」 페이지를 만들었어요`); render(); } catch (e) { bz.close(); toast(e.message, 5000); }
   }
+  card.append(h('div', { class: 'row newb' }, nm, h('button', { class: 'btn primary sq', onclick: make }, '＋ 새 페이지')));
+  return card;
+}
+function boardBox(b) {
   const forms = Forms.all(); const items = b.items.filter(id => forms[id]);
-  card.append(
+  return h('div', { class: 'bbox' },
     h('div', { class: 'bhead' },
-      h('div', { style: { flex: 1, minWidth: '180px' } }, h('div', { class: 'btitle' }, b.title), h('div', { class: 'hint', style: { marginTop: '2px' } }, `올린 양식 ${items.length}개 · 「내 양식」 카드의 🏫 버튼으로 올리고 내려요`)),
+      h('div', { style: { flex: 1, minWidth: '180px' } }, h('div', { class: 'btitle' }, b.title), h('div', { class: 'hint', style: { marginTop: '2px' } }, `올린 양식 ${items.length}개${b.roster?.length ? ` · 명단 ${b.roster.length}명` : ''}`)),
       h('div', { class: 'row' },
         h('button', { class: 'btn primary', onclick: () => boardShare(b) }, '🔗 링크 · QR'),
         h('button', { class: 'btn', onclick() { try { location.href = boardLink(b); } catch (e) { go({ b: b.id, d: b.deploy }); } } }, '👀 학생 화면'),
-        h('button', { class: 'btn', onclick: () => rosterEdit(b) }, `👥 반 명단${b.roster?.length ? ' ' + b.roster.length + '명' : ''}`),
-        h('button', { class: 'btn', onclick: () => boardEdit(b) }, '✏ 이름·안내'))),
-    items.length ? h('ul', { class: 'blist' }, items.map(id => h('li', null, h('span', { class: 'bt' }, forms[id].title), forms[id].closed ? h('span', { class: 'pill' }, '마감') : null, forms[id].due ? h('span', { class: 'pill' }, forms[id].due.replace(/-/g, '.') + '까지') : null, h('button', { class: 'btn', onclick: () => toggleBoard(forms[id], false) }, '내리기'))))
-      : h('div', { class: 'box', style: { marginTop: '10px' } }, '아직 올린 양식이 없어요. 아래 「내 양식」에서 🏫 우리반에 올리기를 눌러 보세요.'));
-  return card;
+        h('button', { class: 'btn', onclick: () => rosterEdit(b) }, `👥 명단${b.roster?.length ? ' ' + b.roster.length + '명' : ''}`),
+        h('button', { class: 'btn', onclick: () => boardEdit(b) }, '✏ 이름·안내'),
+        h('button', { class: 'btn', 'aria-label': b.title + ' 지우기', onclick: () => boardDelete(b) }, '지우기'))),
+    items.length ? h('ul', { class: 'blist' }, items.map(id => h('li', null, h('span', { class: 'bt' }, forms[id].title), forms[id].closed ? h('span', { class: 'pill' }, '마감') : null, forms[id].due ? h('span', { class: 'pill' }, forms[id].due.replace(/-/g, '.') + '까지') : null, h('button', { class: 'btn', onclick: () => toggleBoard(forms[id], false, b) }, '내리기'))))
+      : h('div', { class: 'box', style: { marginTop: '8px' } }, '아직 올린 양식이 없어요. 아래 「내 양식」에서 📌 버튼으로 올려 보세요.'));
+}
+async function boardDelete(b) {
+  if (!(await confirmBox('페이지 지우기', `「${b.title}」 페이지를 지울까요? 학생들이 이 링크로 들어오면 빈 페이지와 「닫혔어요」 안내가 보여요. 양식과 학생들이 낸 내용은 그대로 남아요.`, '지우기', true))) return;
+  const bz = busy('지우는 중…');
+  try { await pushBoard({ ...b, items: [], roster: [], desc: '이 페이지는 닫혔어요. 선생님께 새 링크를 받아 주세요.' }); } catch (e) { /* 연결이 안 돼도 이 기기에서는 지워요 */ }
+  Boards.remove(b.id); bz.close(); toast('페이지를 지웠어요'); render();
 }
 function boardEdit(b) {
   modal((m, a) => {
     const t = h('input', { class: 'inp', value: b.title });
     const d = h('textarea', { class: 'inp', rows: 3, placeholder: '예) 결석하면 5일 안에 결석신고서를 내 주세요. 모르는 건 담임 선생님께!' }); d.value = b.desc || '';
-    m.append(h('h2', null, '✏ 우리반 페이지'), h('label', { class: 'lbl' }, '반 이름'), t, h('label', { class: 'lbl' }, '학생들에게 보일 안내 (없어도 돼요)'), d,
+    m.append(h('h2', null, '✏ 페이지 이름 · 안내'), h('label', { class: 'lbl' }, '페이지 이름'), t, h('label', { class: 'lbl' }, '학생들에게 보일 안내 (없어도 돼요)'), d,
       h('div', { class: 'acts' }, h('button', { class: 'btn', onclick: a.close }, '취소'), h('button', { class: 'btn primary', async onclick() {
         b.title = t.value.trim() || b.title; b.desc = d.value.trim(); const bz = busy('저장하는 중…');
-        try { await pushBoard(b); Board.save(b); bz.close(); a.close(); toast('저장했어요'); render(); } catch (e) { bz.close(); toast(e.message, 4500); }
+        try { await pushBoard(b); Boards.save(b); bz.close(); a.close(); toast('저장했어요'); render(); } catch (e) { bz.close(); toast(e.message, 4500); }
       } }, '저장')));
   });
 }
@@ -1655,8 +1694,8 @@ function boardShare(b) {
   const link = boardLink(b);
   modal((m, a) => {
     const qr = h('div', { class: 'qr', title: 'QR을 누르면 크게 보여요', onclick: () => bigQR(link) });
-    m.append(h('h2', null, '🏫 ' + b.title + ' 링크'),
-      h('label', { class: 'lbl', style: { fontWeight: 400 } }, '학생들에게 줄 반 링크 · 양식을 올리고 내려도 링크는 그대로예요'),
+    m.append(h('h2', null, '🔗 ' + b.title + ' 링크'),
+      h('label', { class: 'lbl', style: { fontWeight: 400 } }, '학생들에게 줄 페이지 링크 · 양식을 올리고 내려도 링크는 그대로예요'),
       h('div', { class: 'row' }, h('input', { class: 'inp', value: link, readonly: true, style: { flex: 1 }, onfocus(e) { e.target.select(); } }), h('button', { class: 'btn primary sq', onclick: () => copyText(link) }, '복사')),
       h('div', { class: 'row', style: { marginTop: '12px', alignItems: 'flex-start', flexWrap: 'nowrap' } }, qr,
         h('div', { class: 'hint', style: { marginTop: 0 } }, 'QR을 누르면 크게 보여요. 교실 화면에 띄우거나, 반 단톡방·클래스룸에 링크를 올려 두세요.', h('br'), '학생 휴대폰 홈 화면에 추가해 두면 앱처럼 쓸 수 있어요.')),
@@ -1674,7 +1713,7 @@ function dday(due) {
 }
 function viewBoard(root, p) {
   const wrap = h('div', { class: 'wrap narrow' }, header());
-  const body = h('div', null, h('div', { class: 'card', style: { textAlign: 'center', padding: '30px' } }, h('div', { class: 'spin' }), h('div', { style: { marginTop: '8px' } }, '반 페이지를 불러오는 중…')));
+  const body = h('div', null, h('div', { class: 'card', style: { textAlign: 'center', padding: '30px' } }, h('div', { class: 'spin' }), h('div', { style: { marginTop: '8px' } }, '페이지를 불러오는 중…')));
   wrap.append(body, credit()); root.append(wrap);
   const draw = (b, offline) => {
     body.innerHTML = '';
@@ -1706,7 +1745,7 @@ function viewBoard(root, p) {
     body.append(list);
   };
   apiGet(execOf(p.d), { a: 'board', id: p.b }).then(j => {
-    if (!j.ok) throw new Error(j.error || '반 페이지를 불러오지 못했어요.');
+    if (!j.ok) throw new Error(j.error || '페이지를 불러오지 못했어요.');
     LS.set('rboard.' + p.b, j.board); draw(j.board);
   }).catch(e => {
     const c = LS.get('rboard.' + p.b); if (c) return draw(c, true);
@@ -1778,7 +1817,8 @@ function viewFill(root, form, { owner, deploy, offline, from } = {}) {
   }, true);
   const zoomBtn = h('button', { class: 'btn', style: { marginBottom: '8px' }, onclick() { big = !big; zoomBtn.textContent = big ? '🔍 화면에 맞추기' : '🔍 크게 보기 (옆으로 밀어 보기)'; mounted && mounted.fit(); } }, '🔍 크게 보기 (옆으로 밀어 보기)');
 
-  const backBtn = from ? h('button', { class: 'btn', onclick: () => go({ b: from, d: deploy }) }, '← 우리반 페이지') : null;
+  const fromTitle = from ? ((LS.get('rboard.' + from, null) || {}).title || '페이지') : '';
+  const backBtn = from ? h('button', { class: 'btn', onclick: () => go({ b: from, d: deploy }) }, '← ' + fromTitle) : null;
   const right = from && !owner ? [backBtn] : owner ? [h('button', { class: 'btn', onclick: () => go({}) }, '내 양식'), h('button', { class: 'btn', onclick: () => go({ f: form.id, v: 'edit' }) }, '고치기'), h('button', { class: 'btn', onclick: () => go({ f: form.id, v: 'collect' }) }, '취합')] : null;
   const statusBox = h('div');
   const drawStatus = () => {
@@ -1908,7 +1948,7 @@ function viewFill(root, form, { owner, deploy, offline, from } = {}) {
       h('div', { class: 'hint' }, shared ? '선생님 취합표에 들어갔어요. 이 기기에서 다시 열면 고쳐서 다시 낼 수 있어요.' : '이 기기의 취합표에 들어갔어요.')),
       h('div', { class: 'acts', style: { justifyContent: 'center' } },
         h('button', { class: 'btn', onclick: () => printDocs([{ form, values: st.values, sig: st.sig }]) }, '🖨 인쇄'),
-        from ? h('button', { class: 'btn', onclick() { a.close(); go({ b: from, d: deploy }); } }, '← 우리반 페이지') : null,
+        from ? h('button', { class: 'btn', onclick() { a.close(); go({ b: from, d: deploy }); } }, '← ' + fromTitle) : null,
         h('button', { class: 'btn', onclick() { a.close(); LS.del(mineKey); LS.del(draftKey); mine = null; for (const k in st.values) delete st.values[k]; for (const k in st.sig) delete st.sig[k]; drawStatus(); redraw(); updCount(); window.scrollTo(0, 0); toast('새로 쓸 수 있어요'); } }, '새로 쓰기 (다음 사람)'),
         h('button', { class: 'btn primary', onclick: a.close }, '닫기'))));
   }
@@ -2225,10 +2265,11 @@ function viewCollect(root, form) {
       shared && sigF.length && form.sigMode === 'server' ? h('div', { class: 'box', style: { marginBottom: '8px' } }, '✍ 서명 그림이 선생님 스프레드시트에 저장돼 있어요. 취합이 끝나면 아래 「취합 끝 · 서버에서 지우기」로 지워 주세요.') : null,
       !shared ? h('div', { class: 'box', style: { marginBottom: '8px' } }, '링크로 나누지 않은 양식이라, 이 기기에서 낸 것만 보여요.') : null,
       (() => {
-        const bd = Board.get(); if (!bd || !bd.items.includes(form.id) || !(bd.roster || []).length) return null;
-        const miss = rosterMissing(bd.roster, items);
-        return h('div', { class: 'card missing' }, h('div', { class: 'mh' }, `📋 ${bd.title} 명단 ${bd.roster.length}명 중 `, h('b', null, `${bd.roster.length - miss.length}명`), ' 냈어요', miss.length ? ` · 아직 안 낸 학생 ${miss.length}명` : ' · 모두 냈어요 🎉'),
-          miss.length ? h('div', { class: 'chips3' }, miss.map(r => h('span', null, rosterLabel(r)))) : null);
+        const bs = Boards.all().filter(bd => bd.items.includes(form.id) && (bd.roster || []).length);
+        if (!bs.length) return null;
+        return h('div', null, bs.map(bd => { const miss = rosterMissing(bd.roster, items);
+          return h('div', { class: 'card missing' }, h('div', { class: 'mh' }, `📋 ${bd.title} 명단 ${bd.roster.length}명 중 `, h('b', null, `${bd.roster.length - miss.length}명`), ' 냈어요', miss.length ? ` · 아직 안 낸 학생 ${miss.length}명` : ' · 모두 냈어요 🎉'),
+            miss.length ? h('div', { class: 'chips3' }, miss.map(r => h('span', null, rosterLabel(r)))) : null); }));
       })(),
       items.length ? seg : null,
       h('div', { class: 'tblwrap' }, tbl),
