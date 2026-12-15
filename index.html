@@ -174,6 +174,13 @@ header.top h1 .maker{font:700 10.5px "Noto Sans KR",sans-serif;color:var(--app);
 .bi-go{flex:none;font-weight:700;color:var(--app);font-size:14px}
 
 .mepick h3{margin:0 0 10px}
+.pmgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:6px;max-height:55vh;overflow:auto}
+.pmit{position:relative;border-radius:10px;overflow:hidden;background:#f4eef1;aspect-ratio:1}
+.pmit img{width:100%;height:100%;object-fit:cover;display:block}
+.pmit .no{position:absolute;left:5px;top:5px;background:rgba(0,0,0,.55);color:#fff;border-radius:999px;font-size:11px;padding:1px 7px}
+.pmit .pmb{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;background:linear-gradient(transparent,rgba(0,0,0,.55));padding:14px 4px 4px}
+.pmit .pmb button{border:0;background:rgba(255,255,255,.92);border-radius:8px;width:28px;height:28px;cursor:pointer;font-size:13px}
+.pmit .pmb button:disabled{opacity:.35}
 .bbox{border:1px solid var(--line);background:#FFF6F9;border-radius:14px;padding:12px 14px;margin-top:10px}
 .newb{margin-top:12px}
 .pbl{display:flex;flex-direction:column;gap:6px;margin-top:8px}
@@ -228,7 +235,10 @@ header.top h1 .maker{font:700 10.5px "Noto Sans KR",sans-serif;color:var(--app);
 .fcell textarea{line-height:1.5}
 .phbtn{display:inline-flex;align-items:center;justify-content:center;min-width:7em;min-height:4.5em;background:var(--field);color:var(--app);font:9pt "Noto Sans KR",sans-serif;cursor:pointer;vertical-align:middle;overflow:hidden;text-indent:0}
 .fcell .phbtn{flex:1;min-height:0;height:100%}
-.phbtn img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.phgrid{display:grid;gap:1mm;width:100%;height:100%;padding:1mm;box-sizing:border-box}
+.finl .phgrid,.phbtn:not(.fcell .phbtn) .phgrid{width:12em;height:8em}
+.phtile{display:block;min-width:0;min-height:0;overflow:hidden;background:#fff}
+.phtile img{width:100%;height:100%;display:block}
 .phbtn.has{background:transparent}
 .readonly .phbtn{background:transparent}
 .atthead{font:700 13pt "Noto Sans KR",sans-serif;margin-bottom:4mm;padding-bottom:2mm;border-bottom:.3mm solid #999}
@@ -328,6 +338,9 @@ table.ct tr.done td.ck{background:#E3F2E7}
 .sh-check,.sh-sign{width:100%;min-height:56px;border-radius:14px;border:2px dashed #E3B3C3;background:#fff;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .sh-check.on{border-style:solid;border-color:var(--app);background:var(--app-tint);color:var(--app-dark);font-weight:700}
 .sh-sign{color:var(--stamp)}
+.sh-ph{display:flex;flex-wrap:wrap;gap:4px;align-items:center;justify-content:center}
+.sh-ph img{width:52px;height:52px;object-fit:cover;border-radius:6px;max-height:none}
+.sh-ph b{width:100%;font-size:13px;color:var(--app)}
 .sh-sign img{max-height:60px;max-width:100%}
 .sh-acts{display:flex;gap:8px;margin-top:10px}
 .sh-acts .btn{flex:1;padding:10px;font-size:14px;text-align:center}
@@ -404,7 +417,7 @@ body.sheet-open .wrap{padding-bottom:320px}
 
 const APP_NAME = '제출 도우미';
 const MAKER = '선빈 선생님';
-const COLLECTOR_CODE = "/**\n * 제출 도우미 — 구글 시트 수집기 (Apps Script)  · 만든 사람: 선빈 선생님\n *\n * 설치 방법\n *  1) 새 구글 시트를 만들고  확장 프로그램 → Apps Script 를 눌러요.\n *  2) 편집기의 코드를 모두 지우고 이 파일 내용을 붙여 넣은 뒤 저장(Ctrl+S)해요.\n *  3) 배포 → 새 배포 → 유형: 웹 앱\n *       - 다음 사용자 인증 정보로 실행: 나\n *       - 액세스 권한이 있는 사용자: 모든 사용자\n *     배포를 누르고 권한을 허용한 뒤, 나온 \"웹 앱 URL\"(…/exec)을 복사해요.\n *  4) 사이트의 「내 스프레드시트에 연결」에 그 주소를 붙여 넣고 [저장]을 눌러요.\n *\n * 코드를 고친 뒤에는  배포 → 배포 관리 → ✏ 수정 → 버전: 새 버전 → 배포  를 해야\n * 주소가 그대로 유지돼요. (\"새 배포\"를 하면 주소가 바뀌어요.)\n */\n\nvar VERSION = 3;\nvar BOARDS_SHEET = '반 페이지';\nvar MARKS_SHEET = '확인';\nvar FORMS_SHEET = '양식';\nvar CHUNK = 45000;          // 셀 하나에 넣을 최대 글자 수 (구글 시트 한도 50,000)\nvar MAX_CHUNKS = 40;\nvar PHOTO_COLS = 4;         // 사진 한 장을 셀 4칸에 나눠 저장해요 (최대 약 18만 글자)\n\n/* ---------- 입구 ---------- */\n\nfunction doGet(e) {\n  var p = (e && e.parameter) || {};\n  try {\n    if (p.a === 'form') return out_(getForm_(p.id));\n    if (p.a === 'board') return out_(getBoard_(p.id));\n    return out_({ ok: true, app: 'sunbin-forms', version: VERSION });\n  } catch (err) {\n    return out_({ ok: false, error: String(err && err.message || err) });\n  }\n}\n\nfunction doPost(e) {\n  var lock = LockService.getScriptLock();\n  try {\n    lock.waitLock(20000);\n    var req = JSON.parse((e && e.postData && e.postData.contents) || '{}');\n    var res;\n    switch (req.a) {\n      case 'ping':     res = { ok: true, app: 'sunbin-forms', version: VERSION }; break;\n      case 'putForm':  res = putForm_(req); break;\n      case 'submit':   res = submit_(req); break;\n      case 'list':     res = list_(req); break;\n      case 'close':    res = setClosed_(req); break;\n      case 'purge':    res = purge_(req); break;\n      case 'putBoard': res = putBoard_(req); break;\n      case 'mark':     res = mark_(req); break;\n      default:         res = { ok: false, error: '모르는 요청이에요: ' + req.a };\n    }\n    return out_(res);\n  } catch (err) {\n    return out_({ ok: false, error: String(err && err.message || err) });\n  } finally {\n    try { lock.releaseLock(); } catch (x) {}\n  }\n}\n\nfunction out_(obj) {\n  return ContentService.createTextOutput(JSON.stringify(obj))\n    .setMimeType(ContentService.MimeType.JSON);\n}\n\n/* ---------- 양식 보관 ---------- */\n\nfunction formsSheet_() {\n  var ss = SpreadsheetApp.getActive();\n  var sh = ss.getSheetByName(FORMS_SHEET);\n  if (!sh) {\n    sh = ss.insertSheet(FORMS_SHEET);\n    var head = ['id', '제목', '만든 때', '고친 때', 'key', '마감', '마감일', '제출 시트'];\n    for (var i = 1; i <= MAX_CHUNKS; i++) head.push('json' + i);\n    sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold');\n    sh.setFrozenRows(1);\n  }\n  return sh;\n}\n\nfunction findFormRow_(sh, id) {\n  var n = sh.getLastRow();\n  if (n < 2) return -1;\n  var ids = sh.getRange(2, 1, n - 1, 1).getValues();\n  for (var i = 0; i < ids.length; i++) if (String(ids[i][0]) === String(id)) return i + 2;\n  return -1;\n}\n\nfunction hash_(s) {\n  var d = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(s), Utilities.Charset.UTF_8);\n  return d.map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');\n}\n\nfunction now_() {\n  return Utilities.formatDate(new Date(), Session.getScriptTimeZone() || 'Asia/Seoul', \"yyyy-MM-dd HH:mm:ss\");\n}\n\nfunction checkKey_(row, key) {\n  var sh = formsSheet_();\n  var stored = sh.getRange(row, 5).getValue();\n  if (!key || hash_(key) !== stored) throw new Error('관리 열쇠가 맞지 않아요. 관리 링크로 열어 주세요.');\n}\n\nfunction putForm_(req) {\n  var f = req.form;\n  if (!f || !f.id) throw new Error('양식 내용이 없어요.');\n  var sh = formsSheet_();\n  var row = findFormRow_(sh, f.id);\n  var json = JSON.stringify(f);\n  var chunks = [];\n  for (var i = 0; i < json.length; i += CHUNK) chunks.push(json.slice(i, i + CHUNK));\n  if (chunks.length > MAX_CHUNKS) throw new Error('양식이 너무 커요.');\n  while (chunks.length < MAX_CHUNKS) chunks.push('');\n\n  var subName;\n  if (row < 0) {\n    row = Math.max(sh.getLastRow() + 1, 2);\n    subName = uniqueSheetName_(safeName_(f.title || '양식'));\n    sh.getRange(row, 1, 1, 8).setValues([[f.id, f.title || '', now_(), now_(), hash_(req.key), '', f.due || '', subName]]);\n  } else {\n    checkKey_(row, req.key);\n    subName = sh.getRange(row, 8).getValue();\n    sh.getRange(row, 2).setValue(f.title || '');\n    sh.getRange(row, 4).setValue(now_());\n    sh.getRange(row, 7).setValue(f.due || '');\n  }\n  sh.getRange(row, 9, 1, MAX_CHUNKS).setValues([chunks]);\n  ensureSubSheet_(subName, f);\n  return { ok: true, id: f.id, sheet: subName, version: VERSION };\n}\n\nfunction getForm_(id) {\n  var sh = formsSheet_();\n  var row = findFormRow_(sh, id);\n  if (row < 0) return { ok: false, error: '양식을 찾지 못했어요. 링크가 맞는지 확인해 주세요.' };\n  var meta = sh.getRange(row, 1, 1, 8 + MAX_CHUNKS).getValues()[0];\n  var json = meta.slice(8).join('');\n  var f = JSON.parse(json);\n  f.closed = !!meta[5];\n  return { ok: true, form: f };\n}\n\nfunction safeName_(s) {\n  return String(s).replace(/[\\[\\]\\*\\?\\/\\\\:]/g, ' ').trim().slice(0, 80) || '양식';\n}\n\nfunction uniqueSheetName_(base) {\n  var ss = SpreadsheetApp.getActive();\n  var name = '제출 · ' + base, i = 2;\n  while (ss.getSheetByName(name)) name = '제출 · ' + base + ' (' + (i++) + ')';\n  return name;\n}\n\n/* ---------- 제출 시트 (사람이 읽는 표) ---------- */\n\nfunction headerFor_(f) {\n  var head = ['제출 번호', '이름', '처음 낸 때', '마지막 낸 때'];\n  var data = [], sigs = [], photos = [];\n  var list = Array.isArray(f.fields) ? f.fields\n    : (f.order || Object.keys(f.fields || {})).map(function (id) { return f.fields[id]; }).filter(function (x) { return x; });\n  list.forEach(function (fd) {\n    if (fd.type === 'sign') sigs.push(fd); else if (fd.type === 'photo') photos.push(fd); else data.push(fd);\n  });\n  data.forEach(function (fd) { head.push(fd.label); });\n  head.push('원본(앱용)');\n  sigs.forEach(function (fd) { head.push('서명 그림: ' + fd.label); });\n  photos.forEach(function (fd) { for (var c = 0; c < PHOTO_COLS; c++) head.push(photoHead_(fd, c)); });\n  return { head: head, data: data, sigs: sigs, photos: photos };\n}\n\nfunction photoHead_(fd, c) {\n  return '사진: ' + fd.label + (c ? ' (' + (c + 1) + ')' : '');\n}\n\nfunction buildRow_(H, sid, name, first, last, values, sig) {\n  var row = [sid, name || '', first, last];\n  H.data.forEach(function (fd) { row.push(fmtVal_(fd, values[fd.id])); });\n  row.push(JSON.stringify(values || {}));\n  H.sigs.forEach(function (fd) {\n    var s = (sig || {})[fd.id] || '';\n    row.push(s.length > 49000 ? '(서명 그림이 너무 커서 저장하지 못했어요)' : s);\n  });\n  H.photos.forEach(function (fd) {\n    var s = String((sig || {})[fd.id] || '');\n    if (s.length > CHUNK * PHOTO_COLS) s = '(사진이 너무 커서 저장하지 못했어요)';\n    for (var c = 0; c < PHOTO_COLS; c++) row.push(s.slice(c * CHUNK, (c + 1) * CHUNK));\n  });\n  return row;\n}\n\nfunction ensureSubSheet_(name, f) {\n  var ss = SpreadsheetApp.getActive();\n  var sh = ss.getSheetByName(name);\n  var H = headerFor_(f), head = H.head;\n  if (!sh) { sh = ss.insertSheet(name); sh.setFrozenRows(1); }\n  var oldW = sh.getLastColumn();\n  var oldHead = oldW ? sh.getRange(1, 1, 1, oldW).getValues()[0] : [];\n  var w = Math.max(head.length, oldW);\n  var changed = oldHead.slice(0, head.length).join('\\u0001') !== head.join('\\u0001') || oldW > head.length;\n  // 칸이 바뀌었으면 이미 모인 줄을 새 칸에 맞춰 다시 써요\n  if (changed && sh.getLastRow() >= 2) {\n    var jcol = oldHead.indexOf('원본(앱용)');\n    var byLabel = {};\n    H.sigs.forEach(function (fd) { byLabel['서명 그림: ' + fd.label] = fd.id; });\n    var rows = sh.getRange(2, 1, sh.getLastRow() - 1, oldW).getValues().map(function (r) {\n      var values = {}; try { values = JSON.parse(r[jcol] || '{}'); } catch (x) {}\n      var sig = {};\n      oldHead.forEach(function (hd, k) { if (byLabel[hd] && r[k]) sig[byLabel[hd]] = r[k]; });\n      H.photos.forEach(function (fd) {\n        var parts = '';\n        for (var c = 0; c < PHOTO_COLS; c++) { var k = oldHead.indexOf(photoHead_(fd, c)); if (k >= 0) parts += String(r[k] || ''); }\n        if (parts) sig[fd.id] = parts;\n      });\n      var nr = buildRow_(H, r[0], r[1], r[2], r[3], values, sig);\n      while (nr.length < w) nr.push('');\n      return nr;\n    });\n    sh.getRange(2, 1, rows.length, w).setNumberFormat('@').setValues(rows);\n  }\n  var hr = head.slice(); while (hr.length < w) hr.push('');\n  sh.getRange(1, 1, 1, w).setValues([hr]).setFontWeight('bold').setBackground('#FBE3EB');\n  return sh;\n}\n\nfunction subSheetOf_(id) {\n  var sh = formsSheet_();\n  var row = findFormRow_(sh, id);\n  if (row < 0) throw new Error('양식을 찾지 못했어요.');\n  var meta = sh.getRange(row, 1, 1, 8 + MAX_CHUNKS).getValues()[0];\n  var f = JSON.parse(meta.slice(8).join(''));\n  return { row: row, closed: !!meta[5], due: meta[6], name: meta[7], form: f };\n}\n\nfunction fmtVal_(fd, v) {\n  if (v === undefined || v === null || v === '') return '';\n  if (fd.type === 'check') return v ? '☑' : '';\n  return String(v);\n}\n\nfunction submit_(req) {\n  var info = subSheetOf_(req.form);\n  if (info.closed) return { ok: false, closed: true, error: '마감된 양식이에요.' };\n  var f = info.form;\n  var sh = ensureSubSheet_(info.name, f);\n  var H = headerFor_(f);\n  var values = req.values || {}, sig = req.sig || {};\n\n  var n = sh.getLastRow(), found = -1, first = now_();\n  if (n >= 2) {\n    var sids = sh.getRange(2, 1, n - 1, 1).getValues();\n    for (var i = 0; i < sids.length; i++) if (String(sids[i][0]) === String(req.sid)) { found = i + 2; break; }\n  }\n  if (found > 0) first = sh.getRange(found, 3).getValue();\n\n  var row = buildRow_(H, req.sid, req.name, first, now_(), values, sig);\n\n  var target = found > 0 ? found : Math.max(sh.getLastRow() + 1, 2);\n  sh.getRange(target, 1, 1, row.length).setNumberFormat('@').setValues([row]);\n  return { ok: true, at: row[3], again: found > 0 };\n}\n\nfunction list_(req) {\n  var info = subSheetOf_(req.form);\n  checkKey_(info.row, req.key);\n  var f = info.form;\n  var sh = SpreadsheetApp.getActive().getSheetByName(info.name);\n  var H = headerFor_(f);\n  var items = [];\n  if (sh && sh.getLastRow() >= 2) {\n    var w = H.head.length;\n    var data = sh.getRange(2, 1, sh.getLastRow() - 1, w).getValues();\n    var vcol = 4 + H.data.length;\n    data.forEach(function (r) {\n      if (!r[0]) return;\n      var values = {};\n      try { values = JSON.parse(r[vcol] || '{}'); } catch (x) {}\n      var sig = {};\n      H.sigs.forEach(function (fd, k) { if (r[vcol + 1 + k]) sig[fd.id] = r[vcol + 1 + k]; });\n      var pcol = vcol + 1 + H.sigs.length;\n      H.photos.forEach(function (fd, k) {\n        var ph = '';\n        for (var c = 0; c < PHOTO_COLS; c++) ph += String(r[pcol + k * PHOTO_COLS + c] || '');\n        if (ph) sig[fd.id] = ph;\n      });\n      items.push({ sid: r[0], name: r[1], at: String(r[2]), updated: String(r[3]), values: values, sig: sig });\n    });\n  }\n  return { ok: true, closed: info.closed, items: items, sheet: info.name, marks: marksOf_(req.form) };\n}\n\nfunction setClosed_(req) {\n  var info = subSheetOf_(req.form);\n  checkKey_(info.row, req.key);\n  formsSheet_().getRange(info.row, 6).setValue(req.closed ? now_() : '');\n  return { ok: true, closed: !!req.closed };\n}\n\nfunction purge_(req) {\n  var info = subSheetOf_(req.form);\n  checkKey_(info.row, req.key);\n  var ss = SpreadsheetApp.getActive();\n  var sh = ss.getSheetByName(info.name);\n  if (sh) ss.deleteSheet(sh);\n  formsSheet_().deleteRow(info.row);\n  var mk = ss.getSheetByName(MARKS_SHEET);\n  if (mk && mk.getLastRow() >= 2) {\n    var d = mk.getRange(2, 1, mk.getLastRow() - 1, 1).getValues();\n    for (var i = d.length - 1; i >= 0; i--) if (String(d[i][0]) === String(req.form)) mk.deleteRow(i + 2);\n  }\n  return { ok: true };\n}\n\n/* ---------- 우리반 페이지 ---------- */\n\nfunction boardsSheet_() {\n  var ss = SpreadsheetApp.getActive();\n  var sh = ss.getSheetByName(BOARDS_SHEET);\n  if (!sh) {\n    sh = ss.insertSheet(BOARDS_SHEET);\n    sh.getRange(1, 1, 1, 6).setValues([['id', '이름', '만든 때', '고친 때', 'key', 'json']]).setFontWeight('bold').setBackground('#FBE3EB');\n    sh.setFrozenRows(1);\n  }\n  return sh;\n}\n\nfunction putBoard_(req) {\n  var b = req.board;\n  if (!b || !b.id) throw new Error('반 페이지 내용이 없어요.');\n  var sh = boardsSheet_();\n  var n = sh.getLastRow(), row = -1;\n  if (n >= 2) {\n    var ids = sh.getRange(2, 1, n - 1, 1).getValues();\n    for (var i = 0; i < ids.length; i++) if (String(ids[i][0]) === String(b.id)) { row = i + 2; break; }\n  }\n  var json = JSON.stringify(b);\n  if (json.length > 49000) throw new Error('반 페이지에 올린 양식이 너무 많아요.');\n  if (row < 0) {\n    row = Math.max(sh.getLastRow() + 1, 2);\n    sh.getRange(row, 1, 1, 6).setValues([[b.id, b.title || '', now_(), now_(), hash_(req.key), json]]);\n  } else {\n    if (!req.key || hash_(req.key) !== sh.getRange(row, 5).getValue()) throw new Error('관리 열쇠가 맞지 않아요.');\n    sh.getRange(row, 2).setValue(b.title || '');\n    sh.getRange(row, 4).setValue(now_());\n    sh.getRange(row, 6).setValue(json);\n  }\n  return { ok: true, id: b.id };\n}\n\nfunction getBoard_(id) {\n  var sh = boardsSheet_();\n  var n = sh.getLastRow();\n  if (n < 2) return { ok: false, error: '반 페이지를 찾지 못했어요.' };\n  var data = sh.getRange(2, 1, n - 1, 6).getValues();\n  var b = null;\n  for (var i = 0; i < data.length; i++) if (String(data[i][0]) === String(id)) { b = JSON.parse(data[i][5] || '{}'); break; }\n  if (!b) return { ok: false, error: '반 페이지를 찾지 못했어요. 링크를 확인해 주세요.' };\n  // 양식마다 지금 상태(마감·마감일·제목)를 붙여 줘요. 서버에서 지운 양식은 빼요.\n  var fs = formsSheet_(), fn = fs.getLastRow(), meta = {};\n  if (fn >= 2) fs.getRange(2, 1, fn - 1, 7).getValues().forEach(function (r) { meta[String(r[0])] = { title: r[1], closed: !!r[5], due: r[6] ? String(r[6]) : '' }; });\n  b.items = (b.items || []).filter(function (it) { return meta[it.id]; }).map(function (it) {\n    var m = meta[it.id];\n    return { id: it.id, title: m.title || it.title, desc: it.desc || '', due: it.due || m.due, closed: m.closed };\n  });\n  return { ok: true, board: b };\n}\n\n/* ---------- 취합표 확인 표시 ---------- */\n\nfunction marksSheet_() {\n  var ss = SpreadsheetApp.getActive();\n  var sh = ss.getSheetByName(MARKS_SHEET);\n  if (!sh) {\n    sh = ss.insertSheet(MARKS_SHEET);\n    sh.getRange(1, 1, 1, 4).setValues([['양식', '제출 번호', '확인', '확인한 때']]).setFontWeight('bold').setBackground('#FBE3EB');\n    sh.setFrozenRows(1);\n  }\n  return sh;\n}\n\nfunction marksOf_(formId) {\n  var sh = SpreadsheetApp.getActive().getSheetByName(MARKS_SHEET);\n  var out = {};\n  if (!sh || sh.getLastRow() < 2) return out;\n  sh.getRange(2, 1, sh.getLastRow() - 1, 4).getValues().forEach(function (r) {\n    if (String(r[0]) === String(formId) && r[2]) out[String(r[1])] = String(r[3]);\n  });\n  return out;\n}\n\nfunction mark_(req) {\n  var info = subSheetOf_(req.form);\n  checkKey_(info.row, req.key);\n  var sh = marksSheet_();\n  var n = sh.getLastRow(), row = -1;\n  if (n >= 2) {\n    var d = sh.getRange(2, 1, n - 1, 2).getValues();\n    for (var i = 0; i < d.length; i++) if (String(d[i][0]) === String(req.form) && String(d[i][1]) === String(req.sid)) { row = i + 2; break; }\n  }\n  var at = req.on ? now_() : '';\n  if (row < 0) { if (!req.on) return { ok: true }; row = Math.max(n + 1, 2); }\n  sh.getRange(row, 1, 1, 4).setNumberFormat('@').setValues([[req.form, req.sid, req.on ? '✔' : '', at]]);\n  return { ok: true, on: !!req.on, at: at };\n}\n";
+const COLLECTOR_CODE = "/**\n * 제출 도우미 — 구글 시트 수집기 (Apps Script)  · 만든 사람: 선빈 선생님\n *\n * 설치 방법\n *  1) 새 구글 시트를 만들고  확장 프로그램 → Apps Script 를 눌러요.\n *  2) 편집기의 코드를 모두 지우고 이 파일 내용을 붙여 넣은 뒤 저장(Ctrl+S)해요.\n *  3) 배포 → 새 배포 → 유형: 웹 앱\n *       - 다음 사용자 인증 정보로 실행: 나\n *       - 액세스 권한이 있는 사용자: 모든 사용자\n *     배포를 누르고 권한을 허용한 뒤, 나온 \"웹 앱 URL\"(…/exec)을 복사해요.\n *  4) 사이트의 「내 스프레드시트에 연결」에 그 주소를 붙여 넣고 [저장]을 눌러요.\n *\n * 코드를 고친 뒤에는  배포 → 배포 관리 → ✏ 수정 → 버전: 새 버전 → 배포  를 해야\n * 주소가 그대로 유지돼요. (\"새 배포\"를 하면 주소가 바뀌어요.)\n */\n\nvar VERSION = 3;\nvar BOARDS_SHEET = '반 페이지';\nvar MARKS_SHEET = '확인';\nvar FORMS_SHEET = '양식';\nvar CHUNK = 45000;          // 셀 하나에 넣을 최대 글자 수 (구글 시트 한도 50,000)\nvar MAX_CHUNKS = 40;\nvar PHOTO_COLS = 8;         // 사진 칸 하나(여러 장)를 셀 8칸에 나눠 저장해요 (최대 약 36만 글자)\n\n/* ---------- 입구 ---------- */\n\nfunction doGet(e) {\n  var p = (e && e.parameter) || {};\n  try {\n    if (p.a === 'form') return out_(getForm_(p.id));\n    if (p.a === 'board') return out_(getBoard_(p.id));\n    return out_({ ok: true, app: 'sunbin-forms', version: VERSION });\n  } catch (err) {\n    return out_({ ok: false, error: String(err && err.message || err) });\n  }\n}\n\nfunction doPost(e) {\n  var lock = LockService.getScriptLock();\n  try {\n    lock.waitLock(20000);\n    var req = JSON.parse((e && e.postData && e.postData.contents) || '{}');\n    var res;\n    switch (req.a) {\n      case 'ping':     res = { ok: true, app: 'sunbin-forms', version: VERSION }; break;\n      case 'putForm':  res = putForm_(req); break;\n      case 'submit':   res = submit_(req); break;\n      case 'list':     res = list_(req); break;\n      case 'close':    res = setClosed_(req); break;\n      case 'purge':    res = purge_(req); break;\n      case 'putBoard': res = putBoard_(req); break;\n      case 'mark':     res = mark_(req); break;\n      default:         res = { ok: false, error: '모르는 요청이에요: ' + req.a };\n    }\n    return out_(res);\n  } catch (err) {\n    return out_({ ok: false, error: String(err && err.message || err) });\n  } finally {\n    try { lock.releaseLock(); } catch (x) {}\n  }\n}\n\nfunction out_(obj) {\n  return ContentService.createTextOutput(JSON.stringify(obj))\n    .setMimeType(ContentService.MimeType.JSON);\n}\n\n/* ---------- 양식 보관 ---------- */\n\nfunction formsSheet_() {\n  var ss = SpreadsheetApp.getActive();\n  var sh = ss.getSheetByName(FORMS_SHEET);\n  if (!sh) {\n    sh = ss.insertSheet(FORMS_SHEET);\n    var head = ['id', '제목', '만든 때', '고친 때', 'key', '마감', '마감일', '제출 시트'];\n    for (var i = 1; i <= MAX_CHUNKS; i++) head.push('json' + i);\n    sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold');\n    sh.setFrozenRows(1);\n  }\n  return sh;\n}\n\nfunction findFormRow_(sh, id) {\n  var n = sh.getLastRow();\n  if (n < 2) return -1;\n  var ids = sh.getRange(2, 1, n - 1, 1).getValues();\n  for (var i = 0; i < ids.length; i++) if (String(ids[i][0]) === String(id)) return i + 2;\n  return -1;\n}\n\nfunction hash_(s) {\n  var d = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(s), Utilities.Charset.UTF_8);\n  return d.map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');\n}\n\nfunction now_() {\n  return Utilities.formatDate(new Date(), Session.getScriptTimeZone() || 'Asia/Seoul', \"yyyy-MM-dd HH:mm:ss\");\n}\n\nfunction checkKey_(row, key) {\n  var sh = formsSheet_();\n  var stored = sh.getRange(row, 5).getValue();\n  if (!key || hash_(key) !== stored) throw new Error('관리 열쇠가 맞지 않아요. 관리 링크로 열어 주세요.');\n}\n\nfunction putForm_(req) {\n  var f = req.form;\n  if (!f || !f.id) throw new Error('양식 내용이 없어요.');\n  var sh = formsSheet_();\n  var row = findFormRow_(sh, f.id);\n  var json = JSON.stringify(f);\n  var chunks = [];\n  for (var i = 0; i < json.length; i += CHUNK) chunks.push(json.slice(i, i + CHUNK));\n  if (chunks.length > MAX_CHUNKS) throw new Error('양식이 너무 커요.');\n  while (chunks.length < MAX_CHUNKS) chunks.push('');\n\n  var subName;\n  if (row < 0) {\n    row = Math.max(sh.getLastRow() + 1, 2);\n    subName = uniqueSheetName_(safeName_(f.title || '양식'));\n    sh.getRange(row, 1, 1, 8).setValues([[f.id, f.title || '', now_(), now_(), hash_(req.key), '', f.due || '', subName]]);\n  } else {\n    checkKey_(row, req.key);\n    subName = sh.getRange(row, 8).getValue();\n    sh.getRange(row, 2).setValue(f.title || '');\n    sh.getRange(row, 4).setValue(now_());\n    sh.getRange(row, 7).setValue(f.due || '');\n  }\n  sh.getRange(row, 9, 1, MAX_CHUNKS).setValues([chunks]);\n  ensureSubSheet_(subName, f);\n  return { ok: true, id: f.id, sheet: subName, version: VERSION };\n}\n\nfunction getForm_(id) {\n  var sh = formsSheet_();\n  var row = findFormRow_(sh, id);\n  if (row < 0) return { ok: false, error: '양식을 찾지 못했어요. 링크가 맞는지 확인해 주세요.' };\n  var meta = sh.getRange(row, 1, 1, 8 + MAX_CHUNKS).getValues()[0];\n  var json = meta.slice(8).join('');\n  var f = JSON.parse(json);\n  f.closed = !!meta[5];\n  return { ok: true, form: f };\n}\n\nfunction safeName_(s) {\n  return String(s).replace(/[\\[\\]\\*\\?\\/\\\\:]/g, ' ').trim().slice(0, 80) || '양식';\n}\n\nfunction uniqueSheetName_(base) {\n  var ss = SpreadsheetApp.getActive();\n  var name = '제출 · ' + base, i = 2;\n  while (ss.getSheetByName(name)) name = '제출 · ' + base + ' (' + (i++) + ')';\n  return name;\n}\n\n/* ---------- 제출 시트 (사람이 읽는 표) ---------- */\n\nfunction headerFor_(f) {\n  var head = ['제출 번호', '이름', '처음 낸 때', '마지막 낸 때'];\n  var data = [], sigs = [], photos = [];\n  var list = Array.isArray(f.fields) ? f.fields\n    : (f.order || Object.keys(f.fields || {})).map(function (id) { return f.fields[id]; }).filter(function (x) { return x; });\n  list.forEach(function (fd) {\n    if (fd.type === 'sign') sigs.push(fd); else if (fd.type === 'photo') photos.push(fd); else data.push(fd);\n  });\n  data.forEach(function (fd) { head.push(fd.label); });\n  head.push('원본(앱용)');\n  sigs.forEach(function (fd) { head.push('서명 그림: ' + fd.label); });\n  photos.forEach(function (fd) { for (var c = 0; c < PHOTO_COLS; c++) head.push(photoHead_(fd, c)); });\n  return { head: head, data: data, sigs: sigs, photos: photos };\n}\n\nfunction photoHead_(fd, c) {\n  return '사진: ' + fd.label + (c ? ' (' + (c + 1) + ')' : '');\n}\n\nfunction buildRow_(H, sid, name, first, last, values, sig) {\n  var row = [sid, name || '', first, last];\n  H.data.forEach(function (fd) { row.push(fmtVal_(fd, values[fd.id])); });\n  row.push(JSON.stringify(values || {}));\n  H.sigs.forEach(function (fd) {\n    var s = (sig || {})[fd.id] || '';\n    row.push(s.length > 49000 ? '(서명 그림이 너무 커서 저장하지 못했어요)' : s);\n  });\n  H.photos.forEach(function (fd) {\n    var s = String((sig || {})[fd.id] || '');\n    if (s.length > CHUNK * PHOTO_COLS) s = '(사진이 너무 커서 저장하지 못했어요)';\n    for (var c = 0; c < PHOTO_COLS; c++) row.push(s.slice(c * CHUNK, (c + 1) * CHUNK));\n  });\n  return row;\n}\n\nfunction ensureSubSheet_(name, f) {\n  var ss = SpreadsheetApp.getActive();\n  var sh = ss.getSheetByName(name);\n  var H = headerFor_(f), head = H.head;\n  if (!sh) { sh = ss.insertSheet(name); sh.setFrozenRows(1); }\n  var oldW = sh.getLastColumn();\n  var oldHead = oldW ? sh.getRange(1, 1, 1, oldW).getValues()[0] : [];\n  var w = Math.max(head.length, oldW);\n  var changed = oldHead.slice(0, head.length).join('\\u0001') !== head.join('\\u0001') || oldW > head.length;\n  // 칸이 바뀌었으면 이미 모인 줄을 새 칸에 맞춰 다시 써요\n  if (changed && sh.getLastRow() >= 2) {\n    var jcol = oldHead.indexOf('원본(앱용)');\n    var byLabel = {};\n    H.sigs.forEach(function (fd) { byLabel['서명 그림: ' + fd.label] = fd.id; });\n    var rows = sh.getRange(2, 1, sh.getLastRow() - 1, oldW).getValues().map(function (r) {\n      var values = {}; try { values = JSON.parse(r[jcol] || '{}'); } catch (x) {}\n      var sig = {};\n      oldHead.forEach(function (hd, k) { if (byLabel[hd] && r[k]) sig[byLabel[hd]] = r[k]; });\n      H.photos.forEach(function (fd) {\n        var parts = '';\n        for (var c = 0; c < PHOTO_COLS; c++) { var k = oldHead.indexOf(photoHead_(fd, c)); if (k >= 0) parts += String(r[k] || ''); }\n        if (parts) sig[fd.id] = parts;\n      });\n      var nr = buildRow_(H, r[0], r[1], r[2], r[3], values, sig);\n      while (nr.length < w) nr.push('');\n      return nr;\n    });\n    sh.getRange(2, 1, rows.length, w).setNumberFormat('@').setValues(rows);\n  }\n  var hr = head.slice(); while (hr.length < w) hr.push('');\n  sh.getRange(1, 1, 1, w).setValues([hr]).setFontWeight('bold').setBackground('#FBE3EB');\n  return sh;\n}\n\nfunction subSheetOf_(id) {\n  var sh = formsSheet_();\n  var row = findFormRow_(sh, id);\n  if (row < 0) throw new Error('양식을 찾지 못했어요.');\n  var meta = sh.getRange(row, 1, 1, 8 + MAX_CHUNKS).getValues()[0];\n  var f = JSON.parse(meta.slice(8).join(''));\n  return { row: row, closed: !!meta[5], due: meta[6], name: meta[7], form: f };\n}\n\nfunction fmtVal_(fd, v) {\n  if (v === undefined || v === null || v === '') return '';\n  if (fd.type === 'check') return v ? '☑' : '';\n  return String(v);\n}\n\nfunction submit_(req) {\n  var info = subSheetOf_(req.form);\n  if (info.closed) return { ok: false, closed: true, error: '마감된 양식이에요.' };\n  var f = info.form;\n  var sh = ensureSubSheet_(info.name, f);\n  var H = headerFor_(f);\n  var values = req.values || {}, sig = req.sig || {};\n\n  var n = sh.getLastRow(), found = -1, first = now_();\n  if (n >= 2) {\n    var sids = sh.getRange(2, 1, n - 1, 1).getValues();\n    for (var i = 0; i < sids.length; i++) if (String(sids[i][0]) === String(req.sid)) { found = i + 2; break; }\n  }\n  if (found > 0) first = sh.getRange(found, 3).getValue();\n\n  var row = buildRow_(H, req.sid, req.name, first, now_(), values, sig);\n\n  var target = found > 0 ? found : Math.max(sh.getLastRow() + 1, 2);\n  sh.getRange(target, 1, 1, row.length).setNumberFormat('@').setValues([row]);\n  return { ok: true, at: row[3], again: found > 0 };\n}\n\nfunction list_(req) {\n  var info = subSheetOf_(req.form);\n  checkKey_(info.row, req.key);\n  var f = info.form;\n  var sh = SpreadsheetApp.getActive().getSheetByName(info.name);\n  var H = headerFor_(f);\n  var items = [];\n  if (sh && sh.getLastRow() >= 2) {\n    var w = H.head.length;\n    var data = sh.getRange(2, 1, sh.getLastRow() - 1, w).getValues();\n    var vcol = 4 + H.data.length;\n    data.forEach(function (r) {\n      if (!r[0]) return;\n      var values = {};\n      try { values = JSON.parse(r[vcol] || '{}'); } catch (x) {}\n      var sig = {};\n      H.sigs.forEach(function (fd, k) { if (r[vcol + 1 + k]) sig[fd.id] = r[vcol + 1 + k]; });\n      var pcol = vcol + 1 + H.sigs.length;\n      H.photos.forEach(function (fd, k) {\n        var ph = '';\n        for (var c = 0; c < PHOTO_COLS; c++) ph += String(r[pcol + k * PHOTO_COLS + c] || '');\n        if (ph) sig[fd.id] = ph;\n      });\n      items.push({ sid: r[0], name: r[1], at: String(r[2]), updated: String(r[3]), values: values, sig: sig });\n    });\n  }\n  return { ok: true, closed: info.closed, items: items, sheet: info.name, marks: marksOf_(req.form) };\n}\n\nfunction setClosed_(req) {\n  var info = subSheetOf_(req.form);\n  checkKey_(info.row, req.key);\n  formsSheet_().getRange(info.row, 6).setValue(req.closed ? now_() : '');\n  return { ok: true, closed: !!req.closed };\n}\n\nfunction purge_(req) {\n  var info = subSheetOf_(req.form);\n  checkKey_(info.row, req.key);\n  var ss = SpreadsheetApp.getActive();\n  var sh = ss.getSheetByName(info.name);\n  if (sh) ss.deleteSheet(sh);\n  formsSheet_().deleteRow(info.row);\n  var mk = ss.getSheetByName(MARKS_SHEET);\n  if (mk && mk.getLastRow() >= 2) {\n    var d = mk.getRange(2, 1, mk.getLastRow() - 1, 1).getValues();\n    for (var i = d.length - 1; i >= 0; i--) if (String(d[i][0]) === String(req.form)) mk.deleteRow(i + 2);\n  }\n  return { ok: true };\n}\n\n/* ---------- 우리반 페이지 ---------- */\n\nfunction boardsSheet_() {\n  var ss = SpreadsheetApp.getActive();\n  var sh = ss.getSheetByName(BOARDS_SHEET);\n  if (!sh) {\n    sh = ss.insertSheet(BOARDS_SHEET);\n    sh.getRange(1, 1, 1, 6).setValues([['id', '이름', '만든 때', '고친 때', 'key', 'json']]).setFontWeight('bold').setBackground('#FBE3EB');\n    sh.setFrozenRows(1);\n  }\n  return sh;\n}\n\nfunction putBoard_(req) {\n  var b = req.board;\n  if (!b || !b.id) throw new Error('반 페이지 내용이 없어요.');\n  var sh = boardsSheet_();\n  var n = sh.getLastRow(), row = -1;\n  if (n >= 2) {\n    var ids = sh.getRange(2, 1, n - 1, 1).getValues();\n    for (var i = 0; i < ids.length; i++) if (String(ids[i][0]) === String(b.id)) { row = i + 2; break; }\n  }\n  var json = JSON.stringify(b);\n  if (json.length > 49000) throw new Error('반 페이지에 올린 양식이 너무 많아요.');\n  if (row < 0) {\n    row = Math.max(sh.getLastRow() + 1, 2);\n    sh.getRange(row, 1, 1, 6).setValues([[b.id, b.title || '', now_(), now_(), hash_(req.key), json]]);\n  } else {\n    if (!req.key || hash_(req.key) !== sh.getRange(row, 5).getValue()) throw new Error('관리 열쇠가 맞지 않아요.');\n    sh.getRange(row, 2).setValue(b.title || '');\n    sh.getRange(row, 4).setValue(now_());\n    sh.getRange(row, 6).setValue(json);\n  }\n  return { ok: true, id: b.id };\n}\n\nfunction getBoard_(id) {\n  var sh = boardsSheet_();\n  var n = sh.getLastRow();\n  if (n < 2) return { ok: false, error: '반 페이지를 찾지 못했어요.' };\n  var data = sh.getRange(2, 1, n - 1, 6).getValues();\n  var b = null;\n  for (var i = 0; i < data.length; i++) if (String(data[i][0]) === String(id)) { b = JSON.parse(data[i][5] || '{}'); break; }\n  if (!b) return { ok: false, error: '반 페이지를 찾지 못했어요. 링크를 확인해 주세요.' };\n  // 양식마다 지금 상태(마감·마감일·제목)를 붙여 줘요. 서버에서 지운 양식은 빼요.\n  var fs = formsSheet_(), fn = fs.getLastRow(), meta = {};\n  if (fn >= 2) fs.getRange(2, 1, fn - 1, 7).getValues().forEach(function (r) { meta[String(r[0])] = { title: r[1], closed: !!r[5], due: r[6] ? String(r[6]) : '' }; });\n  b.items = (b.items || []).filter(function (it) { return meta[it.id]; }).map(function (it) {\n    var m = meta[it.id];\n    return { id: it.id, title: m.title || it.title, desc: it.desc || '', due: it.due || m.due, closed: m.closed };\n  });\n  return { ok: true, board: b };\n}\n\n/* ---------- 취합표 확인 표시 ---------- */\n\nfunction marksSheet_() {\n  var ss = SpreadsheetApp.getActive();\n  var sh = ss.getSheetByName(MARKS_SHEET);\n  if (!sh) {\n    sh = ss.insertSheet(MARKS_SHEET);\n    sh.getRange(1, 1, 1, 4).setValues([['양식', '제출 번호', '확인', '확인한 때']]).setFontWeight('bold').setBackground('#FBE3EB');\n    sh.setFrozenRows(1);\n  }\n  return sh;\n}\n\nfunction marksOf_(formId) {\n  var sh = SpreadsheetApp.getActive().getSheetByName(MARKS_SHEET);\n  var out = {};\n  if (!sh || sh.getLastRow() < 2) return out;\n  sh.getRange(2, 1, sh.getLastRow() - 1, 4).getValues().forEach(function (r) {\n    if (String(r[0]) === String(formId) && r[2]) out[String(r[1])] = String(r[3]);\n  });\n  return out;\n}\n\nfunction mark_(req) {\n  var info = subSheetOf_(req.form);\n  checkKey_(info.row, req.key);\n  var sh = marksSheet_();\n  var n = sh.getLastRow(), row = -1;\n  if (n >= 2) {\n    var d = sh.getRange(2, 1, n - 1, 2).getValues();\n    for (var i = 0; i < d.length; i++) if (String(d[i][0]) === String(req.form) && String(d[i][1]) === String(req.sid)) { row = i + 2; break; }\n  }\n  var at = req.on ? now_() : '';\n  if (row < 0) { if (!req.on) return { ok: true }; row = Math.max(n + 1, 2); }\n  sh.getRange(row, 1, 1, 4).setNumberFormat('@').setValues([[req.form, req.sid, req.on ? '✔' : '', at]]);\n  return { ok: true, on: !!req.on, at: at };\n}\n";
 const HU = 25.4 / 7200;               // HWPUNIT → mm
 // append에 null이 섞여도 글자로 찍히지 않게 해요
 const _append = Element.prototype.append;
@@ -501,7 +514,7 @@ function confirmBox(title, msg, okText = '확인', danger = false) {
         h('button', { class: 'btn ' + (danger ? 'danger' : 'primary'), onclick() { a.close(); res(true); } }, okText)));
   }));
 }
-function busy(msg) { return modal(m => m.append(h('div', { class: 'center' }, h('div', { class: 'spin' }), h('div', { style: { marginTop: '8px' } }, msg))), { close: false }); }
+function busy(msg) { const t = h('div', { style: { marginTop: '8px' } }, msg); const r = modal(m => m.append(h('div', { class: 'center' }, h('div', { class: 'spin' }), t)), { close: false }); r.set = x => { t.textContent = x; }; return r; }
 async function copyText(s) { try { await navigator.clipboard.writeText(s); toast('복사했어요'); } catch (e) { const ta = h('textarea', null, s); document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); toast('복사했어요'); } }
 
 const LOGO = () => h('span', { class: 'logo-mark', html: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="4" y="3" width="16" height="18" rx="2.5" fill="#fff"/><path d="M7.5 8h9M7.5 11.5h9M7.5 15h5" stroke="#C9607F" stroke-width="1.7" stroke-linecap="round"/><circle cx="17.5" cy="17.5" r="3.3" fill="#F4A6BC" stroke="#fff" stroke-width="1.2"/><path d="M16 17.6l1 1 1.8-2" stroke="#fff" stroke-width="1.2" fill="none" stroke-linecap="round"/></svg>' });
@@ -517,7 +530,7 @@ function header(right) {
       h('div', null, h('h1', null, APP_NAME, h('span', { class: 'maker' }, 'made by ' + MAKER)), h('div', { class: 'sub' }, '학교 양식을 모양 그대로 작성 · 서명 · 제출'))),
     right ? h('div', { class: 'right' }, right) : null);
 }
-const BUILD = '12.15-4';
+const BUILD = '12.15-5';
 const credit = () => h('footer', { class: 'credit' }, h('div', { class: 'by' }, '🎬 ' + MAKER + '이 만들었어요'), h('div', { class: 'ver' }, '판 ' + BUILD));
 
 /* ---------------- 관리자 잠금 (이 기기의 선생님 화면) ---------------- */
@@ -1152,7 +1165,21 @@ const orderedFields = f => fieldOrder(f).map(id => f.fields[id]).filter(Boolean)
    ================================================================ */
 const ICON = { text: '가', para: '¶', check: '✓', date: '📅', sign: '✍', photo: '📷' };
 const TYPE_NAME = { text: '글자', para: '여러 줄 글', check: '체크(☑)', date: '날짜', sign: '서명', photo: '사진' };
-const PHOTO_MAX = 170000; // 사진 한 장 최대 글자 수 (수집기에서 셀 4칸에 나눠 저장)
+const PHOTO_MAX = 170000;      // 사진 한 장일 때 최대 글자 수
+const PHOTO_BUDGET = 350000;   // 사진 칸 하나에 들어가는 모든 사진 합 (수집기에서 셀 8칸에 나눠 저장)
+const PHOTO_MAXN = 12;         // 사진 칸 하나에 넣을 수 있는 장 수
+const photosOf = s => String(s || '').split('|').filter(x => /^data:image/.test(x));
+const photoLimit = n => Math.min(PHOTO_MAX, Math.floor((PHOTO_BUDGET - n) / Math.max(1, n)));
+// 칸 모양(가로÷세로)에 맞춰 사진이 가장 크게 보이는 줄·칸 수
+function photoGrid(n, asp) {
+  let best = { c: 1, r: n, s: 0 };
+  for (let c = 1; c <= n; c++) {
+    const r = Math.ceil(n / c); const tw = asp / c, th = 1 / r;
+    const sz = Math.min(tw / (4 / 3), th) - (c * r - n) * 0.001;
+    if (sz > best.s) best = { c, r, s: sz };
+  }
+  return best;
+}
 const isPic = f => f && (f.type === 'sign' || f.type === 'photo');
 
 // 화면에서 작게 줄여도 선이 사라지지 않게, 최소 굵기(--bmin)를 둬요
@@ -1179,7 +1206,7 @@ function renderDoc(form, mode, ctx) {
   const F = form.fields;
   const tag = f => h('span', { class: 'ftag' }, (ICON[f.type] || '') + ' ' + f.label);
 
-  function fieldEl(id, inCell, run) {
+  function fieldEl(id, inCell, run, asp) {
     const f = F[id]; if (!f) return h('span');
     const v = ctx.values?.[id];
     if (mode === 'edit') {
@@ -1208,8 +1235,15 @@ function renderDoc(form, mode, ctx) {
       return inCell ? h('div', { class: 'fcell' }, el) : el;
     }
     if (f.type === 'photo') {
-      const s = ctx.sig?.[id]; const ok = s && /^data:image/.test(s);
-      const inner = ok ? h('img', { src: s, alt: f.label }) : h('span', null, ro ? '' : '📷 눌러서 사진 넣기');
+      const list = photosOf(ctx.sig?.[id]); const ok = list.length > 0;
+      let inner;
+      if (!ok) inner = h('span', null, ro ? '' : '📷 눌러서 사진 넣기');
+      else {
+        const g = photoGrid(list.length, asp || 1.5);
+        const fit = list.length === 1 || f.fit === 'contain' ? 'contain' : 'cover';
+        inner = h('span', { class: 'phgrid', style: { gridTemplateColumns: `repeat(${g.c},1fr)`, gridTemplateRows: `repeat(${g.r},1fr)` } },
+          list.map((src, i) => h('span', { class: 'phtile' }, h('img', { src, alt: `${f.label} ${i + 1}`, style: { objectFit: fit } }))));
+      }
       el = h('span', { class: 'phbtn' + (ok ? ' has' : ''), 'data-f': id, tabindex: ro ? null : 0, 'aria-label': f.label,
         onclick() { if (!ro) ctx.onPhoto && ctx.onPhoto(id); }, onkeydown(e) { if (e.key === 'Enter' && !ro) ctx.onPhoto && ctx.onPhoto(id); } }, inner);
       return inCell ? h('div', { class: 'fcell' }, el) : el;
@@ -1266,7 +1300,7 @@ function renderDoc(form, mode, ctx) {
           borderTop: bd(c.bd.t), borderRight: bd(c.bd.r), borderBottom: bd(c.bd.b), borderLeft: bd(c.bd.l),
           background: c.bg || null, verticalAlign: c.va, padding: c.pad.map(v => v.toFixed(2) + 'mm').join(' '),
           height: c.rs === 1 && c.h ? c.h + 'mm' : null } });
-        if (c.f) { td.style.padding = '0'; const inner = c.blocks.length ? c.blocks.map(blk) : []; inner.forEach(x => { x.style && (x.style.visibility = 'hidden'); td.appendChild(x); }); td.appendChild(fieldEl(c.f, true)); }
+        if (c.f) { td.style.padding = '0'; const inner = c.blocks.length ? c.blocks.map(blk) : []; inner.forEach(x => { x.style && (x.style.visibility = 'hidden'); td.appendChild(x); }); td.appendChild(fieldEl(c.f, true, null, c.w && c.h ? c.w / c.h : 0)); }
         else c.blocks.forEach(b => td.appendChild(blk(b)));
         if (mode === 'edit' && !c.f) td.addEventListener('click', e => { if (e.target.closest('.ef')) return; e.stopPropagation(); ctx.onCell(t, c); });
         tr.appendChild(td);
@@ -1285,7 +1319,7 @@ function renderDoc(form, mode, ctx) {
     const each = Math.min(120, avail / att.length - 9);
     ap.append(h('div', { class: 'atthead' }, '📎 첨부 사진 — ' + form.title));
     att.forEach(id => ap.append(h('div', { class: 'attslot' }, h('div', { class: 'attlbl' }, F[id].label),
-      h('div', { class: 'attbox', style: { height: each.toFixed(1) + 'mm' } }, fieldEl(id, true)))));
+      h('div', { class: 'attbox', style: { height: each.toFixed(1) + 'mm' } }, fieldEl(id, true, null, (pg.w - pg.ml - pg.mr) / each)))));
   }
   return doc;
 }
@@ -1871,7 +1905,8 @@ function viewFill(root, form, { owner, deploy, offline, from } = {}) {
     } else if (f.type === 'sign') {
       input = h('button', { type: 'button', class: 'sh-sign', onclick() { closeSheet(); ctx.onSign(id); } }, st.sig[id] ? h('img', { src: st.sig[id], alt: '서명' }) : '✍ 눌러서 서명하기');
     } else if (f.type === 'photo') {
-      input = h('button', { type: 'button', class: 'sh-sign', onclick() { closeSheet(); ctx.onPhoto(id); } }, st.sig[id] ? h('img', { src: st.sig[id], alt: '사진' }) : '📷 눌러서 사진 넣기 (찍기 · 앨범)');
+      const pl = photosOf(st.sig[id]);
+      input = h('button', { type: 'button', class: 'sh-sign', onclick() { closeSheet(); ctx.onPhoto(id); } }, pl.length ? h('span', { class: 'sh-ph' }, pl.slice(0, 4).map(src => h('img', { src, alt: '사진' })), h('b', null, `사진 ${pl.length}장 · 눌러서 더하기 · 빼기`)) : '📷 눌러서 사진 넣기 (찍기 · 앨범 · 여러 장)');
     } else if (f.type === 'para') {
       input = h('textarea', { class: 'inp', rows: 5, placeholder: f.ph || '', oninput(e) { ctx.onChange(id, e.target.value); syncDoc(id); } }); input.value = st.values[id] || '';
     } else {
@@ -1954,39 +1989,67 @@ function viewFill(root, form, { owner, deploy, offline, from } = {}) {
   }
 }
 
-// 사진 고르기 (휴대폰에서는 바로 찍거나 앨범에서 골라요) → 줄여서 JPG로
+// 사진 고르기·관리 (휴대폰에서는 바로 찍거나 앨범에서 여러 장 골라요) → 줄여서 JPG로
 function pickPhoto(label, cur, cb) {
-  const choose = () => {
-    const inp = h('input', { type: 'file', accept: 'image/*', style: { display: 'none' } });
-    inp.addEventListener('change', async () => {
-      const file = inp.files && inp.files[0]; inp.remove(); if (!file) return;
-      const b = busy('사진을 줄이는 중…');
-      try { const d = await shrinkPhoto(file); b.close(); cb(d); toast('사진을 넣었어요'); }
-      catch (e) { b.close(); toast(e.message, 4000); }
-    });
+  let list = photosOf(cur);
+  const save = () => cb(list.length ? list.join('|') : null);
+  async function add(files, reopen) {
+    files = [...files].slice(0, PHOTO_MAXN - list.length);
+    if (!files.length) return;
+    const total = list.length + files.length; const lim = photoLimit(total);
+    const b = busy('사진을 줄이는 중…');
+    try {
+      const out = [];
+      for (let i = 0; i < files.length; i++) { b.set && b.set(`사진을 줄이는 중… (${i + 1}/${files.length})`); out.push(await shrinkPhoto(files[i], lim)); }
+      // 장 수가 늘면 먼저 넣은 사진도 조금 더 줄여서 모두 들어가게
+      for (let i = 0; i < list.length; i++) if (list[i].length > lim) list[i] = await shrinkPhoto(list[i], lim);
+      list = [...list, ...out]; save(); b.close();
+      toast(files.length > 1 ? `사진 ${files.length}장을 넣었어요` : '사진을 넣었어요');
+    } catch (e) { b.close(); toast(e.message, 4000); }
+    if (reopen) manage();
+  }
+  const choose = reopen => {
+    const inp = h('input', { type: 'file', accept: 'image/*', multiple: true, style: { display: 'none' } });
+    inp.addEventListener('change', () => { const fs = inp.files ? [...inp.files] : []; inp.remove(); if (fs.length) add(fs, reopen); else if (reopen) manage(); });
     document.body.appendChild(inp); inp.click();
   };
-  if (!cur) { choose(); return; }
-  modal((m, a) => m.append(h('h2', null, '📷 ' + label), h('img', { src: cur, alt: label, style: { maxWidth: '100%', maxHeight: '50vh', display: 'block', margin: '0 auto', borderRadius: '8px' } }),
-    h('div', { class: 'acts' }, h('button', { class: 'btn danger', onclick() { a.close(); cb(null); } }, '사진 빼기'), h('button', { class: 'btn', onclick: a.close }, '닫기'),
-      h('button', { class: 'btn primary', onclick() { a.close(); choose(); } }, '다른 사진으로 바꾸기'))));
+  function manage() {
+    if (!list.length) return;
+    modal((m, a) => {
+      const draw = () => {
+        grid.replaceChildren(...list.map((src, i) => h('div', { class: 'pmit' }, h('img', { src, alt: `${label} ${i + 1}` }), h('span', { class: 'no' }, i + 1),
+          h('div', { class: 'pmb' },
+            h('button', { title: '앞으로', 'aria-label': '앞으로', disabled: i === 0 || null, onclick() { [list[i - 1], list[i]] = [list[i], list[i - 1]]; save(); draw(); } }, '◀'),
+            h('button', { title: '빼기', 'aria-label': `${i + 1}번 사진 빼기`, onclick() { list.splice(i, 1); save(); if (!list.length) a.close(); else draw(); } }, '✕'),
+            h('button', { title: '뒤로', 'aria-label': '뒤로', disabled: i === list.length - 1 || null, onclick() { [list[i + 1], list[i]] = [list[i], list[i + 1]]; save(); draw(); } }, '▶')))));
+        cnt.textContent = `${list.length}장 · ◀ ▶ 로 순서를 바꿔요 (최대 ${PHOTO_MAXN}장)`;
+        addBtn.disabled = list.length >= PHOTO_MAXN;
+      };
+      const grid = h('div', { class: 'pmgrid' }); const cnt = h('div', { class: 'hint', style: { marginTop: '-4px' } });
+      const addBtn = h('button', { class: 'btn', onclick() { a.close(); choose(true); } }, '＋ 사진 더하기');
+      m.append(h('h2', null, '📷 ' + label), cnt, grid,
+        h('div', { class: 'acts' }, h('button', { class: 'btn danger', onclick() { list = []; save(); a.close(); } }, '모두 빼기'), addBtn, h('button', { class: 'btn primary', onclick: a.close }, '완료')));
+      draw();
+    });
+  }
+  if (!list.length) choose(false); else manage();
 }
-async function shrinkPhoto(file) {
-  if (file.type && !/^image\//.test(file.type)) throw new Error('사진 파일만 넣을 수 있어요.');
-  const url = URL.createObjectURL(file);
+async function shrinkPhoto(src, limit = PHOTO_MAX) {
+  if (typeof src !== 'string' && src.type && !/^image\//.test(src.type)) throw new Error('사진 파일만 넣을 수 있어요.');
+  const url = typeof src === 'string' ? src : URL.createObjectURL(src);
   try {
     const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('이 사진을 열지 못했어요. JPG나 PNG 사진으로 다시 골라 주세요.')); i.src = url; });
     let max = 1600, q = 0.8, out = '';
-    for (let t = 0; t < 14; t++) {
+    for (let t = 0; t < 18; t++) {
       const sc = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
       const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.naturalWidth * sc)); c.height = Math.max(1, Math.round(img.naturalHeight * sc));
       const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
       out = c.toDataURL('image/jpeg', q);
-      if (out.length <= PHOTO_MAX) return out;
+      if (out.length <= limit) return out;
       if (q > 0.56) q -= 0.1; else max = Math.round(max * 0.8);
     }
     return out;
-  } finally { URL.revokeObjectURL(url); }
+  } finally { if (typeof src !== 'string') URL.revokeObjectURL(url); }
 }
 function signPad(label, cur, cb) {
   modal((m, a) => {
@@ -2105,6 +2168,9 @@ function viewEdit(root, form) {
       const lab = h('input', { class: 'inp', value: fsel.label, oninput(e) { fsel.label = e.target.value; save(); const t = $(`[data-f="${sel}"] .ftag`, docHost); if (t) t.textContent = (ICON[fsel.type] || '') + ' ' + fsel.label; const li = $(`.flist li[data-f="${sel}"] span`); if (li) li.textContent = fsel.label; } });
       const typ = h('select', { class: 'inp', onchange(e) { snap(); fsel.type = e.target.value; save(); redraw(); } }, Object.entries(TYPE_NAME).map(([k, v]) => h('option', { value: k, selected: fsel.type === k || null }, v)));
       selCard.append(h('label', { class: 'lbl' }, '이름 (취합표 제목줄)'), lab, h('label', { class: 'lbl' }, '종류'), typ,
+        fsel.type === 'photo' ? h('div', null, h('label', { class: 'lbl' }, '사진 여러 장일 때'),
+          ...[['cover', '칸에 꽉 채우기 (크기가 고르게, 가장자리가 조금 잘려요)'], ['contain', '잘리지 않게 전체 보이기 (서류·영수증에 좋아요)']].map(([k, v]) => h('label', { class: 'r' }, h('input', { type: 'radio', name: 'pfit', checked: (fsel.fit || 'cover') === k || null, onchange() { fsel.fit = k; save(); redraw(); } }), v)),
+          h('div', { class: 'hint', style: { marginTop: '2px' } }, `학생은 이 칸에 사진을 ${PHOTO_MAXN}장까지 넣을 수 있고, 칸 모양에 맞춰 저절로 줄을 맞춰요.`)) : null,
         h('div', { class: 'row', style: { marginTop: '10px' } }, h('button', { class: 'btn danger sq', onclick: () => removeField(sel) }, '입력칸 빼기'), h('button', { class: 'btn sq', onclick() { sel = null; drawSide(); markSel(); } }, '고르기 끝')));
     }
     // 양식 정보
@@ -2122,7 +2188,7 @@ function viewEdit(root, form) {
           form.attach = [...(form.attach || []), id]; sel = id; save(); redraw();
           setTimeout(() => { const el = $(`[data-f="${id}"]`, docHost); el && el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 300);
         } }, '＋ 사진 칸')),
-      h('div', { class: 'hint', style: { marginTop: '2px' } }, '증빙 서류·활동 사진처럼 문서 칸 밖에서 받을 사진이에요. 표 안 빈칸을 사진 칸으로 만들려면 그 칸을 누르고 종류를 「사진」으로 바꾸세요. (최대 4장)'),
+      h('div', { class: 'hint', style: { marginTop: '2px' } }, '증빙 서류·활동 사진처럼 문서 칸 밖에서 받을 사진이에요. 표 안 빈칸을 사진 칸으로 만들려면 그 칸을 누르고 종류를 「사진」으로 바꾸세요. (사진 칸은 4개까지, 칸마다 사진 여러 장)'),
       h('label', { class: 'lbl' }, '이름 칸 (취합표에서 사람을 구분해요)'),
       h('select', { class: 'inp', onchange(e) { form.nameField = e.target.value; save(); } }, h('option', { value: '' }, '(정하지 않음 — 낼 때 이름을 물어요)'), order.filter(f => f.type === 'text').map(f => h('option', { value: f.id, selected: form.nameField === f.id || null }, f.label))),
       h('label', { class: 'r', style: { marginTop: '10px' } }, h('input', { type: 'checkbox', checked: form.fit !== false || null, onchange(e) { form.fit = e.target.checked; save(); mounted && mounted.fit(); } }), '한 쪽에 맞추기'),
@@ -2200,7 +2266,7 @@ function viewCollect(root, form) {
   const order = orderedFields(form);
   const dataF = order.filter(f => !isPic(f));
   const sigF = order.filter(f => isPic(f));
-  const picTxt = (f, s) => s ? (f.type === 'photo' ? (/^data:image/.test(s) ? '📷 있음' : '저장 못함') : '서명함') : '';
+  const picTxt = (f, s) => s ? (f.type === 'photo' ? (photosOf(s).length ? `📷 ${photosOf(s).length}장` : '저장 못함') : '서명함') : '';
   const shared = !!form.share;
   const url = shared ? execOf(form.share.deploy) : null;
   let items = [], closed = !!form.closed, at = null;
@@ -2287,7 +2353,10 @@ function viewCollect(root, form) {
       m.append(h('h2', null, `${it.name} · ${fmtDT(String(it.updated || it.at).replace(' ', 'T'))}`), host,
         h('div', { class: 'acts' },
           h('button', { class: 'btn' + (marks[it.sid] ? ' on' : ''), onclick() { setMark(it, !marks[it.sid]); a.close(); } }, marks[it.sid] ? '✔ 확인함 (풀기)' : '✔ 확인 표시'),
-          ...sigF.filter(f => f.type === 'photo' && /^data:image/.test(it.sig?.[f.id] || '')).map(f => h('button', { class: 'btn', onclick() { const x = h('a', { href: it.sig[f.id], download: `${it.name} ${f.label}.jpg`.replace(/[\\/:*?"<>|]/g, ' ') }); document.body.appendChild(x); x.click(); x.remove(); } }, '⬇ ' + f.label)),
+          ...sigF.filter(f => f.type === 'photo' && photosOf(it.sig?.[f.id]).length).map(f => h('button', { class: 'btn', async onclick() {
+            const list = photosOf(it.sig[f.id]);
+            for (let i = 0; i < list.length; i++) { const x = h('a', { href: list[i], download: `${it.name} ${f.label}${list.length > 1 ? ' ' + (i + 1) : ''}.jpg`.replace(/[\\/:*?"<>|]/g, ' ') }); document.body.appendChild(x); x.click(); x.remove(); await new Promise(r => setTimeout(r, 350)); }
+          } }, `⬇ ${f.label}${photosOf(it.sig[f.id]).length > 1 ? ' ' + photosOf(it.sig[f.id]).length + '장' : ''}`)),
           h('button', { class: 'btn', onclick: () => printDocs([{ form, values: it.values, sig: it.sig }]) }, '🖨 인쇄'), h('button', { class: 'btn primary', onclick: a.close }, '닫기')));
       requestAnimationFrame(() => mountDoc(host, renderDoc(form, 'view', { values: it.values || {}, sig: it.sig || {} }), form));
     });
