@@ -402,6 +402,13 @@ html.noscroll .modal-bg{overscroll-behavior:none;touch-action:none}
 .gsteps{font-size:13.5px;padding-left:20px;line-height:1.65;word-break:keep-all}
 .gsteps b{white-space:nowrap}
 .modal.wide{width:min(640px,calc(100vw - 24px));max-width:none}
+.pgitems{list-style:none;margin:6px 0 0;padding:0}
+.pgitems li{display:flex;align-items:center;gap:4px;padding:3px 0;border-bottom:1px dashed #F0D6DF;font-size:13px}
+.pgitems .pgl{flex:1;min-width:0;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pgitems .pgh{font-size:11.5px;color:var(--sub)}
+.btn.mini{padding:2px 9px;min-height:0;font-size:13px}
+.attbox .fcell .sigbtn{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+.attbox .sigimg{max-height:100%;max-width:100%}
 .pgcard{border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin-top:6px;background:#FFF9FB}
 .gsteps li{margin-bottom:6px}
 .connfoot{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:14px;padding-top:10px;border-top:1px dashed #EDCCD7}
@@ -551,10 +558,10 @@ function header(right) {
   }
   return h('header', { class: 'top' },
     h('a', { class: 'logo', href: './', onclick(e) { e.preventDefault(); go({}); } }, LOGO(),
-      h('div', null, h('h1', null, APP_NAME, h('span', { class: 'maker' }, 'made by ' + MAKER)), h('div', { class: 'sub' }, '학교 양식을 모양 그대로 작성 · 서명 · 제출'))),
+      h('div', null, h('h1', null, APP_NAME, h('span', { class: 'maker' }, 'made by ' + MAKER)))),
     right ? h('div', { class: 'right' }, right) : null);
 }
-const BUILD = '12.16-5';
+const BUILD = '12.16-6';
 const credit = () => h('footer', { class: 'credit' }, h('div', { class: 'by' }, '🎬 ' + MAKER + '이 만들었어요'), h('div', { class: 'ver' }, '판 ' + BUILD));
 
 /* ---------------- 관리자 잠금 (이 기기의 선생님 화면) ---------------- */
@@ -1187,6 +1194,20 @@ function pagesOf(form) {
   if (Array.isArray(form.pages)) return form.pages;
   return (form.attach || []).length ? [{ id: 'att', title: '첨부 사진', items: form.attach.slice() }] : [];
 }
+// 추가 페이지 칸 높이(mm): 선생님이 정한 높이(pg.hs)를 먼저 주고, 남는 높이를 나머지 칸이 나눠 가져요
+function pageLayout(form, pgx) {
+  const P = form.page; const F = form.fields;
+  const items = pgx.items.filter(id => F[id]);
+  const avail = P.h - P.mt - P.mb - 18 - items.length * 9;
+  const hs = pgx.hs || {}; const DEF = { text: 11, sign: 28 }; const WT = { photo: 1.5, para: 1 };
+  let fixed = 0, wsum = 0;
+  items.forEach(id => { if (hs[id]) fixed += hs[id]; else if (DEF[F[id].type]) fixed += DEF[F[id].type]; else wsum += WT[F[id].type] || 1; });
+  const pool = avail - fixed; const out = {};
+  items.forEach(id => { out[id] = hs[id] || DEF[F[id].type] || Math.max(15, pool * (WT[F[id].type] || 1) / (wsum || 1)); });
+  const sum = items.reduce((a, id) => a + out[id], 0);
+  if (sum > avail) items.forEach(id => { out[id] = Math.max(10, out[id] * avail / sum); });
+  return out;
+}
 function fieldOrder(doc) { const ids = []; walk(doc.blocks, x => { if (x.kind === 'cell' && x.cell.f) ids.push(x.cell.f); if (x.kind === 'run' && x.run.f) ids.push(x.run.f); }); pagesOf(doc).forEach(pg => pg.items.forEach(id => ids.push(id))); return ids; }
 const orderedFields = f => fieldOrder(f).map(id => f.fields[id]).filter(Boolean);
 
@@ -1386,13 +1407,9 @@ function fieldEl(id, inCell, run, asp, cell) {
     ap.append(h('div', { class: 'atthead' }, pgx.title));
     if (!items.length) { if (mode === 'edit') ap.append(h('div', { class: 'hint' }, '오른쪽 「📄 페이지 추가하기」에서 사진이나 글 칸을 넣어 주세요.')); return; }
     const W = pg.w - pg.ml - pg.mr;
-    const avail = pg.h - pg.mt - pg.mb - 18;
-    const FIX = { text: 11 }; const WT = { photo: 1.5, para: 1 };
-    const fixed = items.reduce((s2, id) => s2 + (FIX[F[id].type] || 0) + 9, 0);
-    const wsum = items.reduce((s2, id) => s2 + (WT[F[id].type] || 0), 0) || 1;
-    const flex = Math.max(20, avail - fixed);
+    const lay = pageLayout(form, pgx);
     items.forEach(id => {
-      const t = F[id].type; const hh = FIX[t] || Math.min(150, flex * (WT[t] || 1) / wsum);
+      const hh = lay[id];
       ap.append(h('div', { class: 'attslot' }, h('div', { class: 'attlbl' }, F[id].label),
         h('div', { class: 'attbox', style: { height: hh.toFixed(1) + 'mm' } }, fieldEl(id, true, null, W / hh, { fs: 10.5, a: 'left' }))));
     });
@@ -2072,7 +2089,7 @@ function viewFill(root, form, { owner, deploy, offline, from } = {}) {
   const st = { values: draft.values || {}, sig: draft.sig || {} };
   let mine = LS.get(mineKey, null);
   const order = orderedFields(form);
-  const sigOff = form.sigMode === 'none';
+  const sigOff = false; // 서명은 늘 받아서 스프레드시트에 저장해요
   const shared = !!deploy;
   const me = from ? LS.get('me.' + from, null) : null;
   if (me) {
@@ -2112,7 +2129,6 @@ function viewFill(root, form, { owner, deploy, offline, from } = {}) {
   const touchUI = () => innerWidth < 760 || matchMedia('(pointer:coarse)').matches;
   const redraw = () => {
     docHost.innerHTML = '';
-    zoomBtn.style.display = innerWidth < 700 ? '' : 'none';
     mounted = mountDoc(docHost, renderDoc(form, 'fill', ctx), form, { big: () => big });
     if (touchUI()) $$('.paper input, .paper textarea', docHost).forEach(el => { el.readOnly = true; el.setAttribute('inputmode', 'none'); });
   };
@@ -2123,7 +2139,6 @@ function viewFill(root, form, { owner, deploy, offline, from } = {}) {
     e.preventDefault(); e.stopPropagation();
     openSheet(el.dataset.f);
   }, true);
-  const zoomBtn = h('button', { class: 'btn', style: { marginBottom: '8px' }, onclick() { big = !big; docHost.classList.toggle('hscroll', big); zoomBtn.textContent = big ? '🔍 화면에 맞추기' : '🔍 크게 보기 (옆으로 밀어 보기)'; mounted && mounted.fit(); } }, '🔍 크게 보기 (옆으로 밀어 보기)');
 
   const fromTitle = from ? ((LS.get('rboard.' + from, null) || {}).title || '페이지') : '';
   const backBtn = from ? h('button', { class: 'btn', onclick: () => go({ b: from, d: deploy }) }, '← ' + fromTitle) : null;
@@ -2145,7 +2160,7 @@ function viewFill(root, form, { owner, deploy, offline, from } = {}) {
     form.desc ? h('div', { class: 'box blue', style: { marginBottom: '8px', whiteSpace: 'pre-wrap' } }, form.desc) : null,
     statusBox,
     h('div', { class: 'note' }, touchUI() ? '색칠된 칸을 누르면 아래에서 쓰는 창이 열려요. 쓰는 동안 이 기기에 임시로 저장돼요.' : '색칠된 곳을 눌러 쓰세요. 쓰는 동안 이 기기에 임시로 저장돼요.'),
-    zoomBtn, docHost,
+    docHost,
     h('div', { class: 'bar' }, cnt,
       h('button', { class: 'btn sq', onclick: async () => { if (await confirmBox('처음부터 다시', '쓴 내용과 서명을 모두 지울까요?', '모두 지우기', true)) { for (const k in st.values) delete st.values[k]; for (const k in st.sig) delete st.sig[k]; persist(); redraw(); } } }, '처음부터 다시'),
       h('button', { class: 'btn sq', onclick: () => printDocs([{ form, values: st.values, sig: st.sig }]) }, '🖨 인쇄'),
@@ -2191,7 +2206,7 @@ function viewFill(root, form, { owner, deploy, offline, from } = {}) {
     body.append(input);
     const move = d => { const n = seq[k + d]; if (n) openSheet(n.id); else closeSheet(); };
     sheetEl = h('div', { class: 'sheet', role: 'dialog', 'aria-label': f.label },
-      h('div', { class: 'sh-top' }, h('span', { class: 'sh-pos' }, `${k + 1} / ${seq.length}`), h('b', { class: 'sh-label' }, (ICON[f.type] || '') + ' ' + f.label), h('button', { class: 'sh-x', 'aria-label': '닫기', onclick: closeSheet }, '✕')),
+      h('div', { class: 'sh-top' }, h('span', { class: 'sh-pos' }, `${k + 1} / ${seq.length}`), h('b', { class: 'sh-label' }, f.label), h('button', { class: 'sh-x', 'aria-label': '닫기', onclick: closeSheet }, '✕')),
       body,
       h('div', { class: 'sh-acts' },
         h('button', { class: 'btn sq', disabled: k === 0 || null, onclick: () => move(-1) }, '‹ 이전'),
@@ -2219,7 +2234,7 @@ function viewFill(root, form, { owner, deploy, offline, from } = {}) {
       m.append(h('h2', null, '제출하기'), h('label', { class: 'lbl' }, '이름 (누가 냈는지 알아보는 데 써요)'), nm,
         empty ? h('div', { class: 'hint' }, `아직 안 쓴 칸이 ${empty}개 있어요. 그래도 낼 수 있어요.`) : null,
         needSig ? h('div', { class: 'errmsg', style: { marginTop: '6px' } }, '서명을 아직 안 했어요.') : null,
-        shared && form.sigMode === 'server' && hasSign ? h('div', { class: 'box', style: { marginTop: '10px' } }, '✍ 서명 그림이 양식을 만든 선생님의 스프레드시트에 저장돼요.') : null,
+        shared && hasSign ? h('div', { class: 'box', style: { marginTop: '10px' } }, '✍ 서명 그림이 양식을 만든 선생님의 스프레드시트에 저장돼요.') : null,
         !shared ? h('div', { class: 'box', style: { marginTop: '10px' } }, '링크로 나누지 않은 양식이라 이 기기에 저장돼요. [취합]에서 볼 수 있어요.') : null,
         h('div', { class: 'hint' }, '이 기기에서 다시 내면 앞에 낸 것이 바뀌어요.'),
         h('div', { class: 'acts' }, h('button', { class: 'btn', onclick: a.close }, '취소'),
@@ -2231,7 +2246,7 @@ function viewFill(root, form, { owner, deploy, offline, from } = {}) {
     const sid = mine?.sid || uid(20);
     const again = !!mine;
     // 사진은 늘 보내고, 서명 그림은 「스프레드시트에도 저장」일 때만 보내요
-    const payloadSig = Object.fromEntries(Object.entries(st.sig).filter(([k]) => form.fields[k]?.type === 'photo' || form.sigMode === 'server'));
+    const payloadSig = { ...st.sig };
     if (!shared) {
       const list = LS.get('local.' + form.id, {});
       list[sid] = { sid, name, at: list[sid]?.at || new Date().toISOString(), updated: new Date().toISOString(), values: { ...st.values }, sig: { ...st.sig } };
@@ -2476,11 +2491,21 @@ function viewEdit(root, form) {
             if (!(await confirmBox('페이지 지우기', `「${pg.title}」 페이지와 그 안의 칸 ${pg.items.length}개를 지울까요?`, '지우기', true))) return;
             snap(); pg.items.forEach(id => { delete form.fields[id]; }); pages.splice(pi, 1); setPages(pages); sel = null; save(); redraw();
           } }, '지우기')),
-          h('div', { class: 'hint', style: { margin: '4px 0' } }, pg.items.length ? pg.items.filter(id => form.fields[id]).map(id => ICON[form.fields[id].type] + ' ' + form.fields[id].label).join(' · ') : '아직 칸이 없어요.'),
-          h('div', { class: 'row', style: { gap: '4px' } },
+          (() => {
+            const ids = pg.items.filter(id => form.fields[id]);
+            if (!ids.length) return h('div', { class: 'hint', style: { margin: '4px 0' } }, '아직 칸이 없어요.');
+            const lay = pageLayout(form, pg);
+            const size = (id, d) => () => { snap(); pg.hs = pg.hs || {}; pg.hs[id] = Math.max(12, Math.round(lay[id] + d)); setPages(pages); save(); redraw(); };
+            return h('ul', { class: 'pgitems' }, ids.map(id => h('li', null,
+              h('span', { class: 'pgl', onclick() { sel = id; drawSide(); markSel(); const el = $(`[data-f="${id}"]`, docHost); el && el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } }, form.fields[id].label),
+              h('span', { class: 'pgh' }, '높이'),
+              h('button', { class: 'btn sq mini', 'aria-label': form.fields[id].label + ' 칸 줄이기', onclick: size(id, -10) }, '－'),
+              h('button', { class: 'btn sq mini', 'aria-label': form.fields[id].label + ' 칸 늘리기', onclick: size(id, 10) }, '＋'))));
+          })(),
+          h('div', { class: 'row', style: { gap: '4px', marginTop: '6px' } },
             h('button', { class: 'btn sq', onclick: add('photo', '사진') }, '＋ 사진'),
-            h('button', { class: 'btn sq', onclick: add('para', '내용') }, '＋ 여러 줄 글'),
-            h('button', { class: 'btn sq', onclick: add('text', '항목') }, '＋ 한 줄 글'))));
+            h('button', { class: 'btn sq', onclick: add('para', '내용') }, '＋ 글'),
+            h('button', { class: 'btn sq', onclick: add('sign', '서명') }, '＋ 서명'))));
       });
       const nt = h('input', { class: 'inp', placeholder: '새 페이지 제목', 'aria-label': '새 페이지 제목', style: { flex: 1, minWidth: 0 }, onkeydown(e) { if (e.key === 'Enter') make(); } });
       function make() {
@@ -2488,7 +2513,7 @@ function viewEdit(root, form) {
         snap(); pages.push({ id: newId(), title, items: [] }); setPages(pages); save(); redraw();
       }
       box.append(h('div', { class: 'row', style: { flexWrap: 'nowrap', marginTop: '6px' } }, nt, h('button', { class: 'btn primary sq', onclick: make }, '＋ 페이지')),
-        h('div', { class: 'hint', style: { marginTop: '2px' } }, '문서 뒤에 페이지를 더 붙여요. 페이지마다 제목을 정하고, 사진이나 글 칸을 넣을 수 있어요. 칸 이름은 문서에서 칸을 눌러 바꿔요.'));
+        h('div', { class: 'hint', style: { marginTop: '2px' } }, '문서 뒤에 페이지를 더 붙여요. 페이지마다 제목을 정하고, 사진·글·서명 칸을 넣을 수 있어요. 「높이 － ＋」로 칸 크기를 바꾸고, 칸 이름은 문서에서 칸을 눌러 바꿔요.'));
       return box;
     }
     // 양식 정보
@@ -2496,8 +2521,6 @@ function viewEdit(root, form) {
       h('label', { class: 'lbl' }, '제목'), h('input', { class: 'inp', value: form.title, oninput(e) { form.title = e.target.value; save(); } }),
       h('label', { class: 'lbl' }, '쓰는 사람에게 보일 안내'), (() => { const t = h('textarea', { class: 'inp', rows: 3, placeholder: '예) 12월 20일까지 내 주세요. 모르는 칸은 비워 두어도 돼요.', oninput(e) { form.desc = e.target.value; save(); } }); t.value = form.desc || ''; return t; })(),
       h('label', { class: 'lbl' }, '마감일 (없으면 비워 두기)'), h('input', { class: 'inp', type: 'date', value: form.due || '', onchange(e) { form.due = e.target.value; save(); } }),
-      h('label', { class: 'lbl' }, '서명 받기'),
-      ...[['none', '받지 않음'], ['local', '이 기기에만 (인쇄용)'], ['server', '선생님 스프레드시트에도 저장']].map(([k, v]) => h('label', { class: 'r' }, h('input', { type: 'radio', name: 'sig', checked: form.sigMode === k || null, onchange() { form.sigMode = k; save(); } }), v)),
       pagesEditor(),
       null);
     // 목록
@@ -2636,7 +2659,7 @@ function viewCollect(root, form) {
           h('button', { class: 'btn', onclick: exportXlsx }, '⬇ 엑셀로 받기'),
           h('button', { class: 'btn', onclick: () => printDocs(items.map(it => ({ form, values: it.values, sig: it.sig }))) }, '🖨 모두 인쇄'),
           h('button', { class: 'btn', onclick: () => shareModal(form) }, '🔗 링크 · QR'))),
-      !vo && shared && sigF.length && form.sigMode === 'server' ? h('div', { class: 'box', style: { marginBottom: '8px' } }, '✍ 서명 그림이 선생님 스프레드시트에 저장돼 있어요. 취합이 끝나면 아래 「취합 끝 · 서버에서 지우기」로 지워 주세요.') : null,
+      !vo && shared && sigF.some(f => f.type === 'sign') ? h('div', { class: 'box', style: { marginBottom: '8px' } }, '✍ 서명 그림이 선생님 스프레드시트에 저장돼 있어요. 취합이 끝나면 아래 「취합 끝 · 서버에서 지우기」로 지워 주세요.') : null,
       !shared ? h('div', { class: 'box', style: { marginBottom: '8px' } }, '링크로 나누지 않은 양식이라, 이 기기에서 낸 것만 보여요.') : null,
       (() => {
         const bs = (vo ? ((LS.get('syncData.' + vo.s, null) || {}).boards || []) : Boards.all()).filter(bd => bd.items.includes(form.id) && (bd.roster || []).length);
