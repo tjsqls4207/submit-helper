@@ -561,7 +561,7 @@ function header(right) {
       h('div', null, h('h1', null, APP_NAME, h('span', { class: 'maker' }, 'made by ' + MAKER)))),
     right ? h('div', { class: 'right' }, right) : null);
 }
-const BUILD = '12.16-7';
+const BUILD = '12.16-8';
 const credit = () => h('footer', { class: 'credit' }, h('div', { class: 'by' }, '🎬 ' + MAKER + '이 만들었어요'), h('div', { class: 'ver' }, '판 ' + BUILD));
 
 /* ---------------- 관리자 잠금 (이 기기의 선생님 화면) ---------------- */
@@ -2643,13 +2643,13 @@ function viewCollect(root, form) {
     const shown = items.map((it, i) => ({ it, i })).filter(({ it }) => filt === 'all' || (filt === 'done' ? marks[it.sid] : !marks[it.sid]));
     const seg = h('div', { class: 'seg' }, [['all', `전체 ${items.length}`], ['todo', `확인 안 함 ${items.length - nDone}`], ['done', `확인함 ${nDone}`]].map(([k, t]) => h('button', { class: filt === k ? 'on' : null, onclick() { filt = k; draw(); } }, t)));
     const tbl = h('table', { class: 'ct' },
-      h('thead', null, h('tr', null, h('th', { class: 'ck' }, '확인'), h('th', null, '번호'), h('th', null, '이름'), h('th', null, '낸 시각'), dataF.map(f => h('th', { title: f.label }, f.label)), sigF.map(f => h('th', null, f.label)), h('th', null, ''))),
+      h('thead', null, h('tr', null, h('th', { class: 'ck' }, '확인'), h('th', null, '보기'), h('th', null, '번호'), h('th', null, '이름'), h('th', null, '낸 시각'), dataF.map(f => h('th', { title: f.label }, f.label)), sigF.map(f => h('th', null, f.label)))),
       h('tbody', null, shown.length ? shown.map(({ it, i }) => h('tr', { class: marks[it.sid] ? 'done' : null },
         h('td', { class: 'ck' }, h('label', { class: 'ckbox', title: marks[it.sid] ? `확인함 · ${marks[it.sid]}` : '눌러서 확인 표시' }, h('input', { type: 'checkbox', checked: marks[it.sid] ? true : null, 'aria-label': it.name + ' 확인', onchange(e) { setMark(it, e.target.checked); } }), h('span', null, '✔'))),
+        h('td', null, h('button', { class: 'btn', onclick: () => viewOne(it) }, '보기')),
         h('td', null, i + 1), h('td', null, it.name), h('td', null, fmtDT(String(it.updated || it.at).replace(' ', 'T'))),
         dataF.map(f => h('td', { class: f.type === 'para' ? 'wrap' : null, title: String(cellVal(f, it.values?.[f.id])) }, cellVal(f, it.values?.[f.id]))),
-        sigF.map(f => h('td', null, picTxt(f, it.sig?.[f.id]))),
-        h('td', null, h('button', { class: 'btn', onclick: () => viewOne(it) }, '보기'))))
+        sigF.map(f => h('td', null, picTxt(f, it.sig?.[f.id])))))
         : h('tr', null, h('td', { colspan: 5 + dataF.length + sigF.length, style: { textAlign: 'center', color: 'var(--sub)', padding: '24px' } }, items.length ? '여기에 해당하는 사람이 없어요.' : '아직 낸 사람이 없어요.'))));
     body.append(
       h('div', { class: 'ctop' }, h('div', null, h('h2', null, '취합 — ' + form.title), meta),
