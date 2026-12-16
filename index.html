@@ -394,7 +394,14 @@ body.sheet-open .wrap{padding-bottom:320px}
 }
 
 /* 서명 패드 */
-.pad{background:#fff;border:1px solid #EDCCD7;border-radius:12px;touch-action:none;width:100%;height:180px;display:block}
+.pad{background:#fff;border:1px solid #EDCCD7;border-radius:12px;touch-action:none;width:100%;height:180px;display:block;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+html.noscroll,html.noscroll body{overflow:hidden;overscroll-behavior:none}
+html.noscroll .modal-bg{overscroll-behavior:none;touch-action:none}
+.gsteps{font-size:13.5px;padding-left:20px;line-height:1.65}
+.gsteps li{margin-bottom:6px}
+.connfoot{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:14px;padding-top:10px;border-top:1px dashed #EDCCD7}
+.connfoot .linkbtn{margin-left:0}
+.how .sub{display:inline-block;margin-left:6px;font-size:11px;font-weight:600;color:var(--app);background:var(--app-tint);border-radius:999px;padding:0 7px;vertical-align:1px}
 
 /* ---------- 인쇄 ---------- */
 #printArea{display:none}
@@ -542,7 +549,7 @@ function header(right) {
       h('div', null, h('h1', null, APP_NAME, h('span', { class: 'maker' }, 'made by ' + MAKER)), h('div', { class: 'sub' }, '학교 양식을 모양 그대로 작성 · 서명 · 제출'))),
     right ? h('div', { class: 'right' }, right) : null);
 }
-const BUILD = '12.16-3';
+const BUILD = '12.16-4';
 const credit = () => h('footer', { class: 'credit' }, h('div', { class: 'by' }, '🎬 ' + MAKER + '이 만들었어요'), h('div', { class: 'ver' }, '판 ' + BUILD));
 
 /* ---------------- 관리자 잠금 (이 기기의 선생님 화면) ---------------- */
@@ -1523,10 +1530,13 @@ function viewHome(root) {
   drop.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) importFile(f); });
   fileIn.onchange = () => { const f = fileIn.files[0]; fileIn.value = ''; if (f) importFile(f); };
 
+  const step = (n, t, d, sub) => h('li', null, h('span', { class: 'num' }, n), h('div', null, h('b', null, t, sub ? h('small', { class: 'sub' }, sub) : null), h('span', null, d)));
   const how = h('div', { class: 'card how' }, h('h3', null, '이렇게 써요'), h('ol', null,
-    h('li', null, h('span', { class: 'num' }, '1'), h('div', null, h('b', null, '양식 넣기'), h('span', null, '학교에서 받은 한글·엑셀 양식을 넣으면, 빈칸을 찾아 입력칸으로 만들어요.'))),
-    h('li', null, h('span', { class: 'num' }, '2'), h('div', null, h('b', null, '확인하고 고치기'), h('span', null, '잘못 잡힌 칸은 눌러서 없애고, 빠진 칸은 눌러서 더해요.'))),
-    h('li', null, h('span', { class: 'num' }, '3'), h('div', null, h('b', null, '쓰기 · 서명하고 · 내기'), h('span', null, '문서 모양 그대로 쓰고, 손으로 서명하고, 인쇄하거나 제출해요. 낸 것은 표로 모아 엑셀로 받아요. 여러 기기에서 링크로 받으려면 아래 「📗 내 스프레드시트에 연결」을 해 주세요 — 낸 것이 선생님 스프레드시트에 모여요.')))));
+    step('1', '내 스프레드시트에 연결', '내 스프레드시트를 연결해야 학생들이 제출한 내용이 저장되고, 볼 수 있어요.', collectorUrl() ? '✔ 연결됨' : '처음 한 번'),
+    step('2', '양식 넣기', '한글·엑셀 양식을 넣으면 빈칸이 입력칸으로 바뀌어요.'),
+    step('3', '칸 다듬기', '잘못 잡힌 칸은 지우고, 빠진 칸은 눌러서 더해요.'),
+    step('4', '링크 나누기', '링크나 QR을 주면 학생이 휴대폰으로 쓰고 서명해서 내요.'),
+    step('5', '모아 보기', '취합표에서 확인 체크하고, 엑셀로 받거나 인쇄해요.')));
 
   const list = h('div', { class: 'forms' });
   if (!forms.length) list.append(h('div', { class: 'empty' }, '아직 넣은 양식이 없어요. 위에 양식 파일을 넣어 보세요.'));
@@ -1603,65 +1613,83 @@ function guessTitle(doc) {
 function connectPanel() {
   const url = collectorUrl();
   const det = h('details', { class: 'card conn' });
-  const badge = url ? h('span', { class: 'badge' }, '내 스프레드시트 연결됨') : h('span', { class: 'badge gray' }, '연결 안 됨');
+  const badge = url ? h('span', { class: 'badge' }, '연결됨') : h('span', { class: 'badge gray' }, '연결 안 됨');
   det.append(h('summary', null, h('span', { class: 'tri' }, '▶'), '📗 내 스프레드시트에 연결', badge));
-  const inp = h('input', { class: 'inp', placeholder: 'https://script.google.com/macros/s/…/exec', value: url, 'aria-label': '내 수집기 주소' });
+  const inp = h('input', { class: 'inp', placeholder: 'https://script.google.com/macros/s/…/exec', value: url, 'aria-label': '연결 주소' });
   const msg = h('div', { class: 'hint' });
   const check = async () => {
-    const u = inp.value.trim(); if (!deployOf(u)) { msg.className = 'errmsg'; msg.textContent = '주소 모양이 달라요. …/macros/s/…/exec 로 끝나는 웹 앱 주소를 넣어 주세요.'; return false; }
+    const u = inp.value.trim(); if (!deployOf(u)) { msg.className = 'errmsg'; msg.textContent = '주소 모양이 달라요. …/exec 로 끝나는 웹 앱 URL을 넣어 주세요.'; return false; }
     msg.className = 'hint'; msg.textContent = '확인하는 중… (처음엔 20초쯤 걸릴 수 있어요)';
-    try { const j = await api(u, { a: 'ping' }); if (j.ok && j.app === 'sunbin-forms') { msg.className = 'okmsg'; msg.textContent = '✓ 응답이 왔어요. 이 주소를 쓸 수 있어요.'; return true; } msg.className = 'errmsg'; msg.textContent = j.app ? '다른 앱의 수집기예요. 이 사이트의 수집기 코드를 붙여 넣어 주세요.' : '응답이 이상해요. 수집기 코드를 다시 확인해 주세요.'; }
-    catch (e) { msg.className = 'errmsg'; msg.textContent = inPreview() ? PREVIEW_MSG : '응답이 없어요. 배포할 때 「액세스 권한: 모든 사용자」로 했는지 확인해 주세요.'; }
+    try { const j = await api(u, { a: 'ping' }); if (j.ok && j.app === 'sunbin-forms') { msg.className = 'okmsg'; msg.textContent = '✓ 연결할 수 있는 주소예요. [저장]을 클릭해 주세요.'; return true; } msg.className = 'errmsg'; msg.textContent = j.app ? '다른 앱의 주소예요. 이 사이트의 연결 코드를 붙여 넣었는지 확인해 주세요.' : '응답이 이상해요. 연결 코드를 다시 확인해 주세요.'; }
+    catch (e) { msg.className = 'errmsg'; msg.textContent = inPreview() ? PREVIEW_MSG : '응답이 없어요. 배포할 때 「액세스 권한이 있는 사용자」를 「모든 사용자」로 했는지 확인해 주세요.'; }
     return false;
   };
+  const save = async () => { if (await check()) { LS.set('collector', inp.value.trim()); toast('연결했어요'); render(); setTimeout(() => { const d = $('details.conn'); if (d) d.open = true; }, 50); } };
   det.append(
-    h('ul', null, h('li', null, '연결하면 링크로 나눈 양식과 제출 내용이 선생님 구글 스프레드시트에만 저장돼요.'), h('li', null, '연결하지 않으면 양식과 낸 것은 이 기기(브라우저)에만 있어요.'), h('li', null, '시트에는 칸 이름별로 한글 표가 만들어져서 바로 읽을 수 있어요.')),
-    h('div', { class: 'now' }, '지금: ', h('b', null, url ? '내 스프레드시트 연결됨' : '연결 안 됨'), url ? ' — 새로 나누는 양식과 제출 내용이 선생님 스프레드시트에 저장돼요.' : ' — 링크로 나누려면 연결해 주세요.'),
-    h('button', { class: 'btn primary big', onclick: guideModal }, '🧭 따라 하며 연결하기 (3단계)'),
-    h('div', { class: 'hint' }, '새 구글 시트 만들기부터 주소 넣기까지 한 단계씩 안내해요. 이미 웹 앱 URL이 있으면 아래에 바로 넣어도 돼요.'),
-    h('label', { class: 'lbl' }, '내 수집기 주소 (웹 앱 URL)'), inp,
-    h('div', { class: 'row', style: { marginTop: '8px' } },
-      h('button', { class: 'btn sq', onclick: check }, '연결 확인'),
-      h('button', { class: 'btn primary sq', onclick: async () => { if (await check()) { LS.set('collector', inp.value.trim()); toast('저장했어요'); render(); setTimeout(() => { const d = $('details.conn'); if (d) d.open = true; }, 50); } } }, '저장'),
-      h('button', { class: 'btn sq', onclick: async () => { if (await confirmBox('연결 끊기', '연결을 끊으면 새 양식을 링크로 나눌 수 없어요. 이미 나눈 링크는 계속 쓸 수 있어요.', '끊기', true)) { LS.del('collector'); render(); } } }, '연결 끊기')),
-    msg,
-    h('div', { class: 'hint' }, '링크로 나누면 링크에 그 수집기의 배포 ID가 함께 실려, 받는 사람은 따로 설정하지 않아도 돼요.'),
-    h('details', { class: 'inner' }, h('summary', null, '🔄 수집기 코드 최신으로 바꾸기'),
-      h('div', { class: 'hint' }, '평소에는 할 필요가 없어요. 사이트가 고쳐져서 새 기능이 안 될 때만 하세요. ', h('b', null, '주소와 모인 자료는 그대로'), '예요.'),
-      h('ol', null, h('li', null, '연결해 둔 스프레드시트를 열고 확장 프로그램 → Apps Script를 누르세요.'), h('li', null, '아래 [최신 코드 복사]를 누른 뒤, 편집기 코드를 전체 선택(Ctrl+A)하고 붙여 넣고 저장(Ctrl+S)하세요.'), h('li', null, h('b', null, '배포 → 배포 관리 → ✏ 수정 → 버전: 새 버전 → 배포'), '. 「새 배포」가 아니에요.')),
-      h('button', { class: 'btn sq', onclick: () => copyText(COLLECTOR_CODE) }, '📋 최신 코드 복사')));
+    h('div', { class: 'now' }, url
+      ? ['✅ ', h('b', null, '연결됨'), ' — 학생들이 제출한 내용이 내 스프레드시트에 저장되고 있어요.']
+      : ['⚪ ', h('b', null, '아직 연결 안 됨'), ' — 연결해야 링크로 양식을 나누고, 제출한 내용을 볼 수 있어요.']),
+    h('button', { class: 'btn primary big', onclick: guideModal }, '🧭 따라 하며 연결하기'),
+    h('div', { class: 'hint' }, '새 스프레드시트 만들기부터 연결까지 5단계로 안내해요.'),
+    h('details', { class: 'inner', open: url ? true : null }, h('summary', null, '연결 주소가 이미 있어요'),
+      h('div', { class: 'hint' }, '…/exec 로 끝나는 주소를 넣고 [연결 확인] → [저장]을 클릭해요.'), inp,
+      h('div', { class: 'row', style: { marginTop: '8px' } },
+        h('button', { class: 'btn sq', onclick: check }, '연결 확인'),
+        h('button', { class: 'btn primary sq', onclick: save }, '저장')), msg),
+    h('div', { class: 'connfoot' },
+      url ? h('button', { class: 'linkbtn', onclick: async () => { if (await confirmBox('연결 끊기', '연결을 끊으면 새 양식을 링크로 나눌 수 없어요. 이미 나눈 링크는 계속 쓸 수 있어요.', '끊기', true)) { LS.del('collector'); render(); } } }, '연결 끊기') : null,
+      h('button', { class: 'linkbtn', onclick: updateCodeModal }, '🔄 연결 코드 새로 바꾸기 (새 기능이 안 될 때만)')));
   return det;
+}
+function updateCodeModal() {
+  modal((m, a) => m.append(h('h2', null, '🔄 연결 코드 새로 바꾸기'),
+    h('div', { class: 'hint', style: { marginTop: '-4px' } }, '평소에는 할 필요가 없어요. 사이트에 새 기능이 생겼는데 안 될 때만 해요. ', h('b', null, '연결 주소와 모인 자료는 그대로'), '예요.'),
+    h('ol', { class: 'gsteps' },
+      h('li', null, '연결해 둔 스프레드시트 맨 위 탭에서 ', h('b', null, '확장 프로그램 → Apps Script'), '를 클릭해요.'),
+      h('li', null, h('b', null, '[📋 연결 코드 복사]'), '를 클릭해요.', h('div', { style: { marginTop: '6px' } }, h('button', { class: 'btn primary sq', onclick: () => copyText(COLLECTOR_CODE) }, '📋 연결 코드 복사'))),
+      h('li', null, '편집기에 있던 글을 모두 지우고, 복사한 코드를 붙여 넣어요.'),
+      h('li', null, '💾 ', h('b', null, '저장'), ' 아이콘을 클릭해요.'),
+      h('li', null, h('b', null, '[배포] → 배포 관리'), '를 클릭하고, ✏ 연필 → 버전: ', h('b', null, '새 버전'), ' → ', h('b', null, '[배포]'), '를 클릭해요. (「새 배포」를 하면 주소가 바뀌니 꼭 「배포 관리」로 해요)')),
+    h('div', { class: 'acts' }, h('button', { class: 'btn primary', onclick: a.close }, '닫기'))));
 }
 
 function guideModal() {
   modal((m, a) => {
-    let step = 1;
+    let step = 1; const N = 5;
     const body = h('div'); const acts = h('div', { class: 'acts' });
-    const inp = h('input', { class: 'inp', placeholder: 'https://script.google.com/macros/s/…/exec' });
+    const inp = h('input', { class: 'inp', placeholder: 'https://script.google.com/macros/s/…/exec', 'aria-label': '웹 앱 URL' });
     const msg = h('div', { class: 'hint' });
+    const ol = (...items) => h('ol', { class: 'gsteps' }, items.map(x => h('li', null, ...x)));
+    const b = t => h('b', null, t);
     const draw = () => {
       body.innerHTML = ''; acts.innerHTML = '';
-      const dots = h('div', { class: 'row', style: { marginBottom: '10px' } }, [1, 2, 3].map(i => h('span', { class: 'num', style: { background: i <= step ? 'var(--app)' : '#E6C5D0' } }, i)));
-      body.append(dots);
-      if (step === 1) body.append(h('h2', null, '1. 새 구글 시트 만들기'), h('div', null, '구글에 로그인한 상태에서 아래 버튼을 눌러 새 스프레드시트를 만들어요. 이름은 「양식 수집함」처럼 알아보기 쉽게 지어 주세요.'),
-        h('div', { style: { marginTop: '12px' } }, h('a', { class: 'btn primary big', href: 'https://sheets.new', target: '_blank', rel: 'noopener', style: { textDecoration: 'none', display: 'inline-block' } }, '📗 새 시트 열기')));
-      if (step === 2) body.append(h('h2', null, '2. 수집기 코드 붙여 넣기'), h('ol', { style: { fontSize: '13px', paddingLeft: '18px' } },
-        h('li', null, '새 시트에서 ', h('b', null, '확장 프로그램 → Apps Script'), '를 눌러요. (꼭 시트 안에서 열어야 해요. Apps Script 사이트의 「새 프로젝트」로 만들면 저장할 시트가 없어요.)'),
-        h('li', null, '아래 [코드 복사]를 누르고, 편집기에 있던 글을 모두 지운 뒤 붙여 넣어요.'),
-        h('li', null, h('b', null, '💾 저장'), '(Ctrl+S)을 눌러요.')),
-        h('button', { class: 'btn primary big', onclick: () => copyText(COLLECTOR_CODE) }, '📋 코드 복사'));
-      if (step === 3) body.append(h('h2', null, '3. 웹 앱으로 배포하고 주소 넣기'), h('ol', { style: { fontSize: '13px', paddingLeft: '18px' } },
-        h('li', null, '오른쪽 위 ', h('b', null, '배포 → 새 배포'), ' → 톱니바퀴에서 ', h('b', null, '웹 앱'), '을 골라요.'),
-        h('li', null, '다음 사용자 인증 정보로 실행: ', h('b', null, '나'), ' / 액세스 권한이 있는 사용자: ', h('b', null, '모든 사용자')),
-        h('li', null, h('b', null, '배포'), ' → ', h('b', null, '액세스 승인'), ' → 내 계정 고르기 → 「구글은 이 앱을 인증하지 않았습니다」가 나오면 빨간 상자 안 ', h('b', null, '「제목 없는 프로젝트로 이동(unsafe)」'), ' → ', h('b', null, '허용'), '. (내가 만든 코드라 괜찮아요. 「안전지대로 돌아가기」는 누르지 마세요.)'),
-        h('li', null, '나온 ', h('b', null, '웹 앱 URL'), '을 복사해서 아래에 붙여 넣어요.')), inp, msg);
+      body.append(h('div', { class: 'row', style: { marginBottom: '10px' } }, [...Array(N)].map((_, i) => h('span', { class: 'num', style: { background: i + 1 <= step ? 'var(--app)' : '#E6C5D0' } }, i + 1))));
+      if (step === 1) body.append(h('h2', null, '1. 새 스프레드시트 만들기'),
+        h('div', null, '아래 버튼을 클릭하면 새 스프레드시트가 열려요. 이름은 「제출 도우미 보관함」처럼 알아보기 쉽게 바꿔 주세요.'),
+        h('div', { style: { marginTop: '12px' } }, h('a', { class: 'btn primary big', href: 'https://sheets.new', target: '_blank', rel: 'noopener', style: { textDecoration: 'none', display: 'inline-block' } }, '📗 새 스프레드시트 열기')));
+      if (step === 2) body.append(h('h2', null, '2. 연결 코드 붙여 넣기'), ol(
+        ['스프레드시트 맨 위 탭(파일 · 수정 · 보기 …)에서 ', b('확장 프로그램 → Apps Script'), '를 클릭해요.'],
+        [b('[📋 연결 코드 복사]'), '를 클릭해요.', h('div', { style: { marginTop: '6px' } }, h('button', { class: 'btn primary sq', onclick: () => copyText(COLLECTOR_CODE) }, '📋 연결 코드 복사'))],
+        ['편집기에 있던 글을 모두 지우고, 복사한 코드를 붙여 넣어요.'],
+        ['💾 ', b('저장'), ' 아이콘을 클릭해요.']));
+      if (step === 3) body.append(h('h2', null, '3. 배포하기'), ol(
+        ['오른쪽 위 파란 ', b('[배포] → 새 배포'), '를 클릭해요.'],
+        ['「유형 선택」 옆 ⚙️를 눌러 ', b('웹 앱'), '을 클릭해요.'],
+        ['「다음 사용자 인증 정보로 실행」은 ', b('나'), '로 두고, 「액세스 권한이 있는 사용자」는 ', b('모든 사용자'), '로 바꿔요.'],
+        [b('[배포]'), '를 클릭해요.']));
+      if (step === 4) body.append(h('h2', null, '4. 권한 허용하기'), ol(
+        [b('[액세스 승인]'), '을 클릭하고 내 구글 계정을 골라요.'],
+        ['「Google에서 이 앱을 확인하지 않음」 화면이 나오면, 맨 아래 ', b('「(내 스프레드시트 제목)(으)로 이동」'), '을 클릭해요. (안 보이면 ', b('고급'), '을 먼저 클릭해요)'],
+        [b('[계속]'), '을 클릭해요.']));
+      if (step === 5) body.append(h('h2', null, '5. 주소 넣기'),
+        h('div', null, '배포가 끝나면 나오는 ', b('파란색 글씨의 웹 앱 URL'), '을 복사해서 아래 칸에 붙여 넣어요.'), h('div', { style: { marginTop: '10px' } }, inp), msg);
       if (step > 1) acts.append(h('button', { class: 'btn', onclick() { step--; draw(); } }, '이전'));
-      if (step < 3) acts.append(h('button', { class: 'btn primary', onclick() { step++; draw(); } }, '다음'));
+      if (step < N) acts.append(h('button', { class: 'btn primary', onclick() { step++; draw(); } }, '다음'));
       else acts.append(h('button', { class: 'btn primary', async onclick() {
         const u = inp.value.trim(); if (!deployOf(u)) { msg.className = 'errmsg'; msg.textContent = '…/exec 로 끝나는 주소를 넣어 주세요.'; return; }
         msg.className = 'hint'; msg.textContent = '확인하는 중… (처음엔 20초쯤 걸릴 수 있어요)';
-        try { const j = await api(u, { a: 'ping' }); if (j.ok && j.app === 'sunbin-forms') { LS.set('collector', u); a.close(); toast('연결했어요!'); render(); return; } msg.className = 'errmsg'; msg.textContent = '수집기 코드가 맞지 않아요. 2단계를 다시 해 주세요.'; }
-        catch (e) { msg.className = 'errmsg'; msg.textContent = inPreview() ? PREVIEW_MSG : '응답이 없어요. 「모든 사용자」로 배포했는지 확인해 주세요.'; }
+        try { const j = await api(u, { a: 'ping' }); if (j.ok && j.app === 'sunbin-forms') { LS.set('collector', u); a.close(); toast('연결했어요!'); render(); return; } msg.className = 'errmsg'; msg.textContent = '연결 코드가 맞지 않아요. 2단계를 다시 해 주세요.'; }
+        catch (e) { msg.className = 'errmsg'; msg.textContent = inPreview() ? PREVIEW_MSG : '응답이 없어요. 3단계에서 「모든 사용자」로 바꿨는지 확인해 주세요.'; }
       } }, '연결 확인하고 저장'));
     };
     m.append(body, acts); draw();
@@ -2274,9 +2302,20 @@ async function shrinkPhoto(src, limit = PHOTO_MAX) {
     return out;
   } finally { if (typeof src !== 'string') URL.revokeObjectURL(url); }
 }
+// 서명하는 동안 화면이 위아래로 밀리지 않게 잠가요 (휴대폰)
+function lockScroll() {
+  const y = window.scrollY, b = document.body, de = document.documentElement;
+  const prev = { pos: b.style.position, top: b.style.top, w: b.style.width };
+  de.classList.add('noscroll'); b.style.position = 'fixed'; b.style.top = -y + 'px'; b.style.width = '100%';
+  const back = () => window.scrollTo({ top: y, behavior: 'instant' });
+  return () => { de.classList.remove('noscroll'); b.style.position = prev.pos; b.style.top = prev.top; b.style.width = prev.w; back(); requestAnimationFrame(back); setTimeout(back, 80); };
+}
 function signPad(label, cur, cb) {
   modal((m, a) => {
+    const unlock = lockScroll(); const oc = a.close; a.close = () => { unlock(); oc(); };
     const cv = h('canvas', { class: 'pad' });
+    const stop = e => { if (e.cancelable) e.preventDefault(); };
+    ['touchstart', 'touchmove', 'touchend'].forEach(ev => cv.addEventListener(ev, stop, { passive: false }));
     m.append(h('h2', null, '✍ ' + label), h('div', { class: 'hint', style: { marginTop: '-6px', marginBottom: '8px' } }, '손가락이나 마우스로 서명해 주세요.'), cv,
       h('div', { class: 'acts' },
         h('button', { class: 'btn', onclick() { ctx.clearRect(0, 0, cv.width, cv.height); drawn = false; } }, '지우기'),
@@ -2433,7 +2472,7 @@ function viewEdit(root, form) {
 }
 
 /* ---------------- 링크 나누기 ---------------- */
-const OLD_COLLECTOR = '수집기 코드가 옛 버전이에요. 처음 화면 「📗 내 스프레드시트에 연결」 → 「🔄 수집기 코드 최신으로 바꾸기」를 해 주세요.';
+const OLD_COLLECTOR = '연결 코드가 옛 버전이에요. 처음 화면 「📗 내 스프레드시트에 연결」 → 「🔄 연결 코드 새로 바꾸기」를 해 주세요.';
 const friendly = e => /모르는 요청/.test(String(e)) ? OLD_COLLECTOR : String(e);
 async function ensureShared(form, { quiet } = {}) {
   if (!canShareLinks()) {
@@ -2470,7 +2509,7 @@ async function shareModal(form) {
       h('label', { class: 'lbl', style: { fontWeight: 400 } }, '쓰는 사람에게 줄 링크 · 어느 기기에서나 열려요'),
       h('div', { class: 'row' }, h('input', { class: 'inp', value: link, readonly: true, style: { flex: 1 }, onfocus(e) { e.target.select(); } }), h('button', { class: 'btn primary sq', onclick: () => copyText(link) }, '복사')),
       h('div', { class: 'row', style: { marginTop: '12px', alignItems: 'flex-start', flexWrap: 'nowrap' } }, qr,
-        h('div', { class: 'hint', style: { marginTop: 0 } }, 'QR을 누르면 크게 보여요. 화면에 띄우거나 링크를 나눠 주세요.', h('br'), '📗 낸 것은 선생님 스프레드시트(연결한 수집기)에 모여요. 시트 이름: ', h('b', null, form.share.sheet || ''))),
+        h('div', { class: 'hint', style: { marginTop: 0 } }, 'QR을 누르면 크게 보여요. 화면에 띄우거나 링크를 나눠 주세요.', h('br'), '📗 제출한 내용은 선생님 스프레드시트에 저장돼요. 시트 이름: ', h('b', null, form.share.sheet || ''))),
       h('label', { class: 'lbl' }, '🔑 관리 링크 (나만 보관)'),
       h('div', { class: 'row' }, h('input', { class: 'inp', value: admin, readonly: true, style: { flex: 1 }, onfocus(e) { e.target.select(); } }), h('button', { class: 'btn primary sq', onclick: () => copyText(admin) }, '복사')),
       h('div', { class: 'box red', style: { marginTop: '8px' } }, h('b', null, '관리 링크를 잃으면 다른 기기에서 취합표를 볼 수 없어요. '), '복사해서 메모나 메일에 따로 적어 두세요. 이 기기에는 저장되어 있어서 [취합]에서 바로 열려요.'),
