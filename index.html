@@ -561,7 +561,7 @@ function header(right) {
       h('div', null, h('h1', null, APP_NAME, h('span', { class: 'maker' }, 'made by ' + MAKER)))),
     right ? h('div', { class: 'right' }, right) : null);
 }
-const BUILD = '12.16-6';
+const BUILD = '12.16-7';
 const credit = () => h('footer', { class: 'credit' }, h('div', { class: 'by' }, '🎬 ' + MAKER + '이 만들었어요'), h('div', { class: 'ver' }, '판 ' + BUILD));
 
 /* ---------------- 관리자 잠금 (이 기기의 선생님 화면) ---------------- */
@@ -2234,7 +2234,6 @@ function viewFill(root, form, { owner, deploy, offline, from } = {}) {
       m.append(h('h2', null, '제출하기'), h('label', { class: 'lbl' }, '이름 (누가 냈는지 알아보는 데 써요)'), nm,
         empty ? h('div', { class: 'hint' }, `아직 안 쓴 칸이 ${empty}개 있어요. 그래도 낼 수 있어요.`) : null,
         needSig ? h('div', { class: 'errmsg', style: { marginTop: '6px' } }, '서명을 아직 안 했어요.') : null,
-        shared && hasSign ? h('div', { class: 'box', style: { marginTop: '10px' } }, '✍ 서명 그림이 양식을 만든 선생님의 스프레드시트에 저장돼요.') : null,
         !shared ? h('div', { class: 'box', style: { marginTop: '10px' } }, '링크로 나누지 않은 양식이라 이 기기에 저장돼요. [취합]에서 볼 수 있어요.') : null,
         h('div', { class: 'hint' }, '이 기기에서 다시 내면 앞에 낸 것이 바뀌어요.'),
         h('div', { class: 'acts' }, h('button', { class: 'btn', onclick: a.close }, '취소'),
