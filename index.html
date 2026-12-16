@@ -174,6 +174,11 @@ header.top h1 .maker{font:700 10.5px "Noto Sans KR",sans-serif;color:var(--app);
 .bi-go{flex:none;font-weight:700;color:var(--app);font-size:14px}
 
 .mepick h3{margin:0 0 10px}
+.synci{display:block;width:100%;text-align:left;cursor:pointer;border:0;position:relative;padding:14px 16px;margin-top:10px;font:inherit}
+.synci .st{font-weight:700;font-size:15.5px;padding-right:90px}
+.synci .sm{font-size:12.5px;color:var(--sub);margin-top:3px;padding-right:90px}
+.synci .go{position:absolute;right:14px;top:50%;transform:translateY(-50%);color:var(--app);font-weight:700;font-size:13.5px}
+.synci:hover{box-shadow:0 0 0 2px var(--app-soft)}
 .pmgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:6px;max-height:55vh;overflow:auto}
 .pmit{position:relative;border-radius:10px;overflow:hidden;background:#f4eef1;aspect-ratio:1}
 .pmit img{width:100%;height:100%;object-fit:cover;display:block}
@@ -227,12 +232,17 @@ header.top h1 .maker{font:700 10.5px "Noto Sans KR",sans-serif;color:var(--app);
 .paper p{margin:0;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
 .paper .tab{display:inline-block;height:1px}
 .paper .m{font-family:var(--doc-serif)}
-.paper table{border-collapse:collapse;table-layout:fixed}
+.paper table{border-collapse:separate;border-spacing:0;table-layout:fixed}
 .paper td{vertical-align:middle;position:relative;overflow:hidden}
 .paper img.pic{max-width:100%}
 .fcell{position:absolute;inset:0;display:flex}
 .fcell input,.fcell textarea{flex:1;width:100%;border:0;background:var(--field);padding:1mm 1.5mm;font:inherit;font-size:10.5pt;color:#13306B;resize:none;outline:none;border-radius:0}
 .fcell textarea{line-height:1.5}
+.fv{padding:.6mm 1.4mm;box-sizing:border-box;overflow:hidden}
+.fv .fvt{display:flex;align-items:center;width:100%;height:100%;line-height:1.35;color:#13306B;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;flex-wrap:wrap}
+.fv.multi .fvt{display:block;line-height:1.55;padding-top:.6mm}
+.fvi{display:inline-block;vertical-align:baseline;white-space:nowrap;color:#13306B;padding:0 .15em;text-indent:0;box-sizing:border-box}
+.fvi.c{text-align:center}
 .phbtn{display:inline-flex;align-items:center;justify-content:center;min-width:7em;min-height:4.5em;background:var(--field);color:var(--app);font:9pt "Noto Sans KR",sans-serif;cursor:pointer;vertical-align:middle;overflow:hidden;text-indent:0}
 .fcell .phbtn{flex:1;min-height:0;height:100%}
 .phgrid{display:grid;gap:1mm;width:100%;height:100%;padding:1mm;box-sizing:border-box}
@@ -399,6 +409,7 @@ body.sheet-open .wrap{padding-bottom:320px}
   #printArea .paper:not(.grow){max-height:calc(100vh - 1px)}
   #printArea .paper:last-child{break-after:auto;page-break-after:auto}
   .fcell input,.fcell textarea,.finl input,.chk,.sigbtn,.phbtn{background:transparent!important;border:0!important;box-shadow:none!important}
+  .fv .fvt,.fvi{color:#000!important}
   .phbtn:not(.has) span{visibility:hidden}
   .sigbtn{color:transparent!important}
   .finl input[type=date]::-webkit-calendar-picker-indicator{display:none}
@@ -417,7 +428,7 @@ body.sheet-open .wrap{padding-bottom:320px}
 
 const APP_NAME = '제출 도우미';
 const MAKER = '선빈 선생님';
-const COLLECTOR_CODE = "/**\n * 제출 도우미 — 구글 시트 수집기 (Apps Script)  · 만든 사람: 선빈 선생님\n *\n * 설치 방법\n *  1) 새 구글 시트를 만들고  확장 프로그램 → Apps Script 를 눌러요.\n *  2) 편집기의 코드를 모두 지우고 이 파일 내용을 붙여 넣은 뒤 저장(Ctrl+S)해요.\n *  3) 배포 → 새 배포 → 유형: 웹 앱\n *       - 다음 사용자 인증 정보로 실행: 나\n *       - 액세스 권한이 있는 사용자: 모든 사용자\n *     배포를 누르고 권한을 허용한 뒤, 나온 \"웹 앱 URL\"(…/exec)을 복사해요.\n *  4) 사이트의 「내 스프레드시트에 연결」에 그 주소를 붙여 넣고 [저장]을 눌러요.\n *\n * 코드를 고친 뒤에는  배포 → 배포 관리 → ✏ 수정 → 버전: 새 버전 → 배포  를 해야\n * 주소가 그대로 유지돼요. (\"새 배포\"를 하면 주소가 바뀌어요.)\n */\n\nvar VERSION = 3;\nvar BOARDS_SHEET = '반 페이지';\nvar MARKS_SHEET = '확인';\nvar FORMS_SHEET = '양식';\nvar CHUNK = 45000;          // 셀 하나에 넣을 최대 글자 수 (구글 시트 한도 50,000)\nvar MAX_CHUNKS = 40;\nvar PHOTO_COLS = 8;         // 사진 칸 하나(여러 장)를 셀 8칸에 나눠 저장해요 (최대 약 36만 글자)\n\n/* ---------- 입구 ---------- */\n\nfunction doGet(e) {\n  var p = (e && e.parameter) || {};\n  try {\n    if (p.a === 'form') return out_(getForm_(p.id));\n    if (p.a === 'board') return out_(getBoard_(p.id));\n    return out_({ ok: true, app: 'sunbin-forms', version: VERSION });\n  } catch (err) {\n    return out_({ ok: false, error: String(err && err.message || err) });\n  }\n}\n\nfunction doPost(e) {\n  var lock = LockService.getScriptLock();\n  try {\n    lock.waitLock(20000);\n    var req = JSON.parse((e && e.postData && e.postData.contents) || '{}');\n    var res;\n    switch (req.a) {\n      case 'ping':     res = { ok: true, app: 'sunbin-forms', version: VERSION }; break;\n      case 'putForm':  res = putForm_(req); break;\n      case 'submit':   res = submit_(req); break;\n      case 'list':     res = list_(req); break;\n      case 'close':    res = setClosed_(req); break;\n      case 'purge':    res = purge_(req); break;\n      case 'putBoard': res = putBoard_(req); break;\n      case 'mark':     res = mark_(req); break;\n      default:         res = { ok: false, error: '모르는 요청이에요: ' + req.a };\n    }\n    return out_(res);\n  } catch (err) {\n    return out_({ ok: false, error: String(err && err.message || err) });\n  } finally {\n    try { lock.releaseLock(); } catch (x) {}\n  }\n}\n\nfunction out_(obj) {\n  return ContentService.createTextOutput(JSON.stringify(obj))\n    .setMimeType(ContentService.MimeType.JSON);\n}\n\n/* ---------- 양식 보관 ---------- */\n\nfunction formsSheet_() {\n  var ss = SpreadsheetApp.getActive();\n  var sh = ss.getSheetByName(FORMS_SHEET);\n  if (!sh) {\n    sh = ss.insertSheet(FORMS_SHEET);\n    var head = ['id', '제목', '만든 때', '고친 때', 'key', '마감', '마감일', '제출 시트'];\n    for (var i = 1; i <= MAX_CHUNKS; i++) head.push('json' + i);\n    sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold');\n    sh.setFrozenRows(1);\n  }\n  return sh;\n}\n\nfunction findFormRow_(sh, id) {\n  var n = sh.getLastRow();\n  if (n < 2) return -1;\n  var ids = sh.getRange(2, 1, n - 1, 1).getValues();\n  for (var i = 0; i < ids.length; i++) if (String(ids[i][0]) === String(id)) return i + 2;\n  return -1;\n}\n\nfunction hash_(s) {\n  var d = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(s), Utilities.Charset.UTF_8);\n  return d.map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');\n}\n\nfunction now_() {\n  return Utilities.formatDate(new Date(), Session.getScriptTimeZone() || 'Asia/Seoul', \"yyyy-MM-dd HH:mm:ss\");\n}\n\nfunction checkKey_(row, key) {\n  var sh = formsSheet_();\n  var stored = sh.getRange(row, 5).getValue();\n  if (!key || hash_(key) !== stored) throw new Error('관리 열쇠가 맞지 않아요. 관리 링크로 열어 주세요.');\n}\n\nfunction putForm_(req) {\n  var f = req.form;\n  if (!f || !f.id) throw new Error('양식 내용이 없어요.');\n  var sh = formsSheet_();\n  var row = findFormRow_(sh, f.id);\n  var json = JSON.stringify(f);\n  var chunks = [];\n  for (var i = 0; i < json.length; i += CHUNK) chunks.push(json.slice(i, i + CHUNK));\n  if (chunks.length > MAX_CHUNKS) throw new Error('양식이 너무 커요.');\n  while (chunks.length < MAX_CHUNKS) chunks.push('');\n\n  var subName;\n  if (row < 0) {\n    row = Math.max(sh.getLastRow() + 1, 2);\n    subName = uniqueSheetName_(safeName_(f.title || '양식'));\n    sh.getRange(row, 1, 1, 8).setValues([[f.id, f.title || '', now_(), now_(), hash_(req.key), '', f.due || '', subName]]);\n  } else {\n    checkKey_(row, req.key);\n    subName = sh.getRange(row, 8).getValue();\n    sh.getRange(row, 2).setValue(f.title || '');\n    sh.getRange(row, 4).setValue(now_());\n    sh.getRange(row, 7).setValue(f.due || '');\n  }\n  sh.getRange(row, 9, 1, MAX_CHUNKS).setValues([chunks]);\n  ensureSubSheet_(subName, f);\n  return { ok: true, id: f.id, sheet: subName, version: VERSION };\n}\n\nfunction getForm_(id) {\n  var sh = formsSheet_();\n  var row = findFormRow_(sh, id);\n  if (row < 0) return { ok: false, error: '양식을 찾지 못했어요. 링크가 맞는지 확인해 주세요.' };\n  var meta = sh.getRange(row, 1, 1, 8 + MAX_CHUNKS).getValues()[0];\n  var json = meta.slice(8).join('');\n  var f = JSON.parse(json);\n  f.closed = !!meta[5];\n  return { ok: true, form: f };\n}\n\nfunction safeName_(s) {\n  return String(s).replace(/[\\[\\]\\*\\?\\/\\\\:]/g, ' ').trim().slice(0, 80) || '양식';\n}\n\nfunction uniqueSheetName_(base) {\n  var ss = SpreadsheetApp.getActive();\n  var name = '제출 · ' + base, i = 2;\n  while (ss.getSheetByName(name)) name = '제출 · ' + base + ' (' + (i++) + ')';\n  return name;\n}\n\n/* ---------- 제출 시트 (사람이 읽는 표) ---------- */\n\nfunction headerFor_(f) {\n  var head = ['제출 번호', '이름', '처음 낸 때', '마지막 낸 때'];\n  var data = [], sigs = [], photos = [];\n  var list = Array.isArray(f.fields) ? f.fields\n    : (f.order || Object.keys(f.fields || {})).map(function (id) { return f.fields[id]; }).filter(function (x) { return x; });\n  list.forEach(function (fd) {\n    if (fd.type === 'sign') sigs.push(fd); else if (fd.type === 'photo') photos.push(fd); else data.push(fd);\n  });\n  data.forEach(function (fd) { head.push(fd.label); });\n  head.push('원본(앱용)');\n  sigs.forEach(function (fd) { head.push('서명 그림: ' + fd.label); });\n  photos.forEach(function (fd) { for (var c = 0; c < PHOTO_COLS; c++) head.push(photoHead_(fd, c)); });\n  return { head: head, data: data, sigs: sigs, photos: photos };\n}\n\nfunction photoHead_(fd, c) {\n  return '사진: ' + fd.label + (c ? ' (' + (c + 1) + ')' : '');\n}\n\nfunction buildRow_(H, sid, name, first, last, values, sig) {\n  var row = [sid, name || '', first, last];\n  H.data.forEach(function (fd) { row.push(fmtVal_(fd, values[fd.id])); });\n  row.push(JSON.stringify(values || {}));\n  H.sigs.forEach(function (fd) {\n    var s = (sig || {})[fd.id] || '';\n    row.push(s.length > 49000 ? '(서명 그림이 너무 커서 저장하지 못했어요)' : s);\n  });\n  H.photos.forEach(function (fd) {\n    var s = String((sig || {})[fd.id] || '');\n    if (s.length > CHUNK * PHOTO_COLS) s = '(사진이 너무 커서 저장하지 못했어요)';\n    for (var c = 0; c < PHOTO_COLS; c++) row.push(s.slice(c * CHUNK, (c + 1) * CHUNK));\n  });\n  return row;\n}\n\nfunction ensureSubSheet_(name, f) {\n  var ss = SpreadsheetApp.getActive();\n  var sh = ss.getSheetByName(name);\n  var H = headerFor_(f), head = H.head;\n  if (!sh) { sh = ss.insertSheet(name); sh.setFrozenRows(1); }\n  var oldW = sh.getLastColumn();\n  var oldHead = oldW ? sh.getRange(1, 1, 1, oldW).getValues()[0] : [];\n  var w = Math.max(head.length, oldW);\n  var changed = oldHead.slice(0, head.length).join('\\u0001') !== head.join('\\u0001') || oldW > head.length;\n  // 칸이 바뀌었으면 이미 모인 줄을 새 칸에 맞춰 다시 써요\n  if (changed && sh.getLastRow() >= 2) {\n    var jcol = oldHead.indexOf('원본(앱용)');\n    var byLabel = {};\n    H.sigs.forEach(function (fd) { byLabel['서명 그림: ' + fd.label] = fd.id; });\n    var rows = sh.getRange(2, 1, sh.getLastRow() - 1, oldW).getValues().map(function (r) {\n      var values = {}; try { values = JSON.parse(r[jcol] || '{}'); } catch (x) {}\n      var sig = {};\n      oldHead.forEach(function (hd, k) { if (byLabel[hd] && r[k]) sig[byLabel[hd]] = r[k]; });\n      H.photos.forEach(function (fd) {\n        var parts = '';\n        for (var c = 0; c < PHOTO_COLS; c++) { var k = oldHead.indexOf(photoHead_(fd, c)); if (k >= 0) parts += String(r[k] || ''); }\n        if (parts) sig[fd.id] = parts;\n      });\n      var nr = buildRow_(H, r[0], r[1], r[2], r[3], values, sig);\n      while (nr.length < w) nr.push('');\n      return nr;\n    });\n    sh.getRange(2, 1, rows.length, w).setNumberFormat('@').setValues(rows);\n  }\n  var hr = head.slice(); while (hr.length < w) hr.push('');\n  sh.getRange(1, 1, 1, w).setValues([hr]).setFontWeight('bold').setBackground('#FBE3EB');\n  return sh;\n}\n\nfunction subSheetOf_(id) {\n  var sh = formsSheet_();\n  var row = findFormRow_(sh, id);\n  if (row < 0) throw new Error('양식을 찾지 못했어요.');\n  var meta = sh.getRange(row, 1, 1, 8 + MAX_CHUNKS).getValues()[0];\n  var f = JSON.parse(meta.slice(8).join(''));\n  return { row: row, closed: !!meta[5], due: meta[6], name: meta[7], form: f };\n}\n\nfunction fmtVal_(fd, v) {\n  if (v === undefined || v === null || v === '') return '';\n  if (fd.type === 'check') return v ? '☑' : '';\n  return String(v);\n}\n\nfunction submit_(req) {\n  var info = subSheetOf_(req.form);\n  if (info.closed) return { ok: false, closed: true, error: '마감된 양식이에요.' };\n  var f = info.form;\n  var sh = ensureSubSheet_(info.name, f);\n  var H = headerFor_(f);\n  var values = req.values || {}, sig = req.sig || {};\n\n  var n = sh.getLastRow(), found = -1, first = now_();\n  if (n >= 2) {\n    var sids = sh.getRange(2, 1, n - 1, 1).getValues();\n    for (var i = 0; i < sids.length; i++) if (String(sids[i][0]) === String(req.sid)) { found = i + 2; break; }\n  }\n  if (found > 0) first = sh.getRange(found, 3).getValue();\n\n  var row = buildRow_(H, req.sid, req.name, first, now_(), values, sig);\n\n  var target = found > 0 ? found : Math.max(sh.getLastRow() + 1, 2);\n  sh.getRange(target, 1, 1, row.length).setNumberFormat('@').setValues([row]);\n  return { ok: true, at: row[3], again: found > 0 };\n}\n\nfunction list_(req) {\n  var info = subSheetOf_(req.form);\n  checkKey_(info.row, req.key);\n  var f = info.form;\n  var sh = SpreadsheetApp.getActive().getSheetByName(info.name);\n  var H = headerFor_(f);\n  var items = [];\n  if (sh && sh.getLastRow() >= 2) {\n    var w = H.head.length;\n    var data = sh.getRange(2, 1, sh.getLastRow() - 1, w).getValues();\n    var vcol = 4 + H.data.length;\n    data.forEach(function (r) {\n      if (!r[0]) return;\n      var values = {};\n      try { values = JSON.parse(r[vcol] || '{}'); } catch (x) {}\n      var sig = {};\n      H.sigs.forEach(function (fd, k) { if (r[vcol + 1 + k]) sig[fd.id] = r[vcol + 1 + k]; });\n      var pcol = vcol + 1 + H.sigs.length;\n      H.photos.forEach(function (fd, k) {\n        var ph = '';\n        for (var c = 0; c < PHOTO_COLS; c++) ph += String(r[pcol + k * PHOTO_COLS + c] || '');\n        if (ph) sig[fd.id] = ph;\n      });\n      items.push({ sid: r[0], name: r[1], at: String(r[2]), updated: String(r[3]), values: values, sig: sig });\n    });\n  }\n  return { ok: true, closed: info.closed, items: items, sheet: info.name, marks: marksOf_(req.form) };\n}\n\nfunction setClosed_(req) {\n  var info = subSheetOf_(req.form);\n  checkKey_(info.row, req.key);\n  formsSheet_().getRange(info.row, 6).setValue(req.closed ? now_() : '');\n  return { ok: true, closed: !!req.closed };\n}\n\nfunction purge_(req) {\n  var info = subSheetOf_(req.form);\n  checkKey_(info.row, req.key);\n  var ss = SpreadsheetApp.getActive();\n  var sh = ss.getSheetByName(info.name);\n  if (sh) ss.deleteSheet(sh);\n  formsSheet_().deleteRow(info.row);\n  var mk = ss.getSheetByName(MARKS_SHEET);\n  if (mk && mk.getLastRow() >= 2) {\n    var d = mk.getRange(2, 1, mk.getLastRow() - 1, 1).getValues();\n    for (var i = d.length - 1; i >= 0; i--) if (String(d[i][0]) === String(req.form)) mk.deleteRow(i + 2);\n  }\n  return { ok: true };\n}\n\n/* ---------- 우리반 페이지 ---------- */\n\nfunction boardsSheet_() {\n  var ss = SpreadsheetApp.getActive();\n  var sh = ss.getSheetByName(BOARDS_SHEET);\n  if (!sh) {\n    sh = ss.insertSheet(BOARDS_SHEET);\n    sh.getRange(1, 1, 1, 6).setValues([['id', '이름', '만든 때', '고친 때', 'key', 'json']]).setFontWeight('bold').setBackground('#FBE3EB');\n    sh.setFrozenRows(1);\n  }\n  return sh;\n}\n\nfunction putBoard_(req) {\n  var b = req.board;\n  if (!b || !b.id) throw new Error('반 페이지 내용이 없어요.');\n  var sh = boardsSheet_();\n  var n = sh.getLastRow(), row = -1;\n  if (n >= 2) {\n    var ids = sh.getRange(2, 1, n - 1, 1).getValues();\n    for (var i = 0; i < ids.length; i++) if (String(ids[i][0]) === String(b.id)) { row = i + 2; break; }\n  }\n  var json = JSON.stringify(b);\n  if (json.length > 49000) throw new Error('반 페이지에 올린 양식이 너무 많아요.');\n  if (row < 0) {\n    row = Math.max(sh.getLastRow() + 1, 2);\n    sh.getRange(row, 1, 1, 6).setValues([[b.id, b.title || '', now_(), now_(), hash_(req.key), json]]);\n  } else {\n    if (!req.key || hash_(req.key) !== sh.getRange(row, 5).getValue()) throw new Error('관리 열쇠가 맞지 않아요.');\n    sh.getRange(row, 2).setValue(b.title || '');\n    sh.getRange(row, 4).setValue(now_());\n    sh.getRange(row, 6).setValue(json);\n  }\n  return { ok: true, id: b.id };\n}\n\nfunction getBoard_(id) {\n  var sh = boardsSheet_();\n  var n = sh.getLastRow();\n  if (n < 2) return { ok: false, error: '반 페이지를 찾지 못했어요.' };\n  var data = sh.getRange(2, 1, n - 1, 6).getValues();\n  var b = null;\n  for (var i = 0; i < data.length; i++) if (String(data[i][0]) === String(id)) { b = JSON.parse(data[i][5] || '{}'); break; }\n  if (!b) return { ok: false, error: '반 페이지를 찾지 못했어요. 링크를 확인해 주세요.' };\n  // 양식마다 지금 상태(마감·마감일·제목)를 붙여 줘요. 서버에서 지운 양식은 빼요.\n  var fs = formsSheet_(), fn = fs.getLastRow(), meta = {};\n  if (fn >= 2) fs.getRange(2, 1, fn - 1, 7).getValues().forEach(function (r) { meta[String(r[0])] = { title: r[1], closed: !!r[5], due: r[6] ? String(r[6]) : '' }; });\n  b.items = (b.items || []).filter(function (it) { return meta[it.id]; }).map(function (it) {\n    var m = meta[it.id];\n    return { id: it.id, title: m.title || it.title, desc: it.desc || '', due: it.due || m.due, closed: m.closed };\n  });\n  return { ok: true, board: b };\n}\n\n/* ---------- 취합표 확인 표시 ---------- */\n\nfunction marksSheet_() {\n  var ss = SpreadsheetApp.getActive();\n  var sh = ss.getSheetByName(MARKS_SHEET);\n  if (!sh) {\n    sh = ss.insertSheet(MARKS_SHEET);\n    sh.getRange(1, 1, 1, 4).setValues([['양식', '제출 번호', '확인', '확인한 때']]).setFontWeight('bold').setBackground('#FBE3EB');\n    sh.setFrozenRows(1);\n  }\n  return sh;\n}\n\nfunction marksOf_(formId) {\n  var sh = SpreadsheetApp.getActive().getSheetByName(MARKS_SHEET);\n  var out = {};\n  if (!sh || sh.getLastRow() < 2) return out;\n  sh.getRange(2, 1, sh.getLastRow() - 1, 4).getValues().forEach(function (r) {\n    if (String(r[0]) === String(formId) && r[2]) out[String(r[1])] = String(r[3]);\n  });\n  return out;\n}\n\nfunction mark_(req) {\n  var info = subSheetOf_(req.form);\n  checkKey_(info.row, req.key);\n  var sh = marksSheet_();\n  var n = sh.getLastRow(), row = -1;\n  if (n >= 2) {\n    var d = sh.getRange(2, 1, n - 1, 2).getValues();\n    for (var i = 0; i < d.length; i++) if (String(d[i][0]) === String(req.form) && String(d[i][1]) === String(req.sid)) { row = i + 2; break; }\n  }\n  var at = req.on ? now_() : '';\n  if (row < 0) { if (!req.on) return { ok: true }; row = Math.max(n + 1, 2); }\n  sh.getRange(row, 1, 1, 4).setNumberFormat('@').setValues([[req.form, req.sid, req.on ? '✔' : '', at]]);\n  return { ok: true, on: !!req.on, at: at };\n}\n";
+const COLLECTOR_CODE = "/**\n * 제출 도우미 — 구글 시트 수집기 (Apps Script)  · 만든 사람: 선빈 선생님\n *\n * 설치 방법\n *  1) 새 구글 시트를 만들고  확장 프로그램 → Apps Script 를 눌러요.\n *  2) 편집기의 코드를 모두 지우고 이 파일 내용을 붙여 넣은 뒤 저장(Ctrl+S)해요.\n *  3) 배포 → 새 배포 → 유형: 웹 앱\n *       - 다음 사용자 인증 정보로 실행: 나\n *       - 액세스 권한이 있는 사용자: 모든 사용자\n *     배포를 누르고 권한을 허용한 뒤, 나온 \"웹 앱 URL\"(…/exec)을 복사해요.\n *  4) 사이트의 「내 스프레드시트에 연결」에 그 주소를 붙여 넣고 [저장]을 눌러요.\n *\n * 코드를 고친 뒤에는  배포 → 배포 관리 → ✏ 수정 → 버전: 새 버전 → 배포  를 해야\n * 주소가 그대로 유지돼요. (\"새 배포\"를 하면 주소가 바뀌어요.)\n */\n\nvar VERSION = 4;\nvar BOARDS_SHEET = '반 페이지';\nvar MARKS_SHEET = '확인';\nvar SYNC_SHEET = '연동';           // 확인용 연동: 선생님 기기에서 잠가서(암호화) 올린 양식 목록\nvar FORMS_SHEET = '양식';\nvar CHUNK = 45000;          // 셀 하나에 넣을 최대 글자 수 (구글 시트 한도 50,000)\nvar MAX_CHUNKS = 40;\nvar PHOTO_COLS = 8;         // 사진 칸 하나(여러 장)를 셀 8칸에 나눠 저장해요 (최대 약 36만 글자)\n\n/* ---------- 입구 ---------- */\n\nfunction doGet(e) {\n  var p = (e && e.parameter) || {};\n  try {\n    if (p.a === 'form') return out_(getForm_(p.id));\n    if (p.a === 'board') return out_(getBoard_(p.id));\n    if (p.a === 'sync') return out_(getSync_(p.id));\n    return out_({ ok: true, app: 'sunbin-forms', version: VERSION });\n  } catch (err) {\n    return out_({ ok: false, error: String(err && err.message || err) });\n  }\n}\n\nfunction doPost(e) {\n  var lock = LockService.getScriptLock();\n  try {\n    lock.waitLock(20000);\n    var req = JSON.parse((e && e.postData && e.postData.contents) || '{}');\n    var res;\n    switch (req.a) {\n      case 'ping':     res = { ok: true, app: 'sunbin-forms', version: VERSION }; break;\n      case 'putForm':  res = putForm_(req); break;\n      case 'submit':   res = submit_(req); break;\n      case 'list':     res = list_(req); break;\n      case 'close':    res = setClosed_(req); break;\n      case 'purge':    res = purge_(req); break;\n      case 'putBoard': res = putBoard_(req); break;\n      case 'mark':     res = mark_(req); break;\n      case 'putSync':  res = putSync_(req); break;\n      case 'delSync':  res = delSync_(req); break;\n      default:         res = { ok: false, error: '모르는 요청이에요: ' + req.a };\n    }\n    return out_(res);\n  } catch (err) {\n    return out_({ ok: false, error: String(err && err.message || err) });\n  } finally {\n    try { lock.releaseLock(); } catch (x) {}\n  }\n}\n\nfunction out_(obj) {\n  return ContentService.createTextOutput(JSON.stringify(obj))\n    .setMimeType(ContentService.MimeType.JSON);\n}\n\n/* ---------- 양식 보관 ---------- */\n\nfunction formsSheet_() {\n  var ss = SpreadsheetApp.getActive();\n  var sh = ss.getSheetByName(FORMS_SHEET);\n  if (!sh) {\n    sh = ss.insertSheet(FORMS_SHEET);\n    var head = ['id', '제목', '만든 때', '고친 때', 'key', '마감', '마감일', '제출 시트'];\n    for (var i = 1; i <= MAX_CHUNKS; i++) head.push('json' + i);\n    sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold');\n    sh.setFrozenRows(1);\n  }\n  return sh;\n}\n\nfunction findFormRow_(sh, id) {\n  var n = sh.getLastRow();\n  if (n < 2) return -1;\n  var ids = sh.getRange(2, 1, n - 1, 1).getValues();\n  for (var i = 0; i < ids.length; i++) if (String(ids[i][0]) === String(id)) return i + 2;\n  return -1;\n}\n\nfunction hash_(s) {\n  var d = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(s), Utilities.Charset.UTF_8);\n  return d.map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');\n}\n\nfunction now_() {\n  return Utilities.formatDate(new Date(), Session.getScriptTimeZone() || 'Asia/Seoul', \"yyyy-MM-dd HH:mm:ss\");\n}\n\nfunction checkKey_(row, key) {\n  var sh = formsSheet_();\n  var stored = sh.getRange(row, 5).getValue();\n  if (!key || hash_(key) !== stored) throw new Error('관리 열쇠가 맞지 않아요. 관리 링크로 열어 주세요.');\n}\n\nfunction putForm_(req) {\n  var f = req.form;\n  if (!f || !f.id) throw new Error('양식 내용이 없어요.');\n  var sh = formsSheet_();\n  var row = findFormRow_(sh, f.id);\n  var json = JSON.stringify(f);\n  var chunks = [];\n  for (var i = 0; i < json.length; i += CHUNK) chunks.push(json.slice(i, i + CHUNK));\n  if (chunks.length > MAX_CHUNKS) throw new Error('양식이 너무 커요.');\n  while (chunks.length < MAX_CHUNKS) chunks.push('');\n\n  var subName;\n  if (row < 0) {\n    row = Math.max(sh.getLastRow() + 1, 2);\n    subName = uniqueSheetName_(safeName_(f.title || '양식'));\n    sh.getRange(row, 1, 1, 8).setValues([[f.id, f.title || '', now_(), now_(), hash_(req.key), '', f.due || '', subName]]);\n  } else {\n    checkKey_(row, req.key);\n    subName = sh.getRange(row, 8).getValue();\n    sh.getRange(row, 2).setValue(f.title || '');\n    sh.getRange(row, 4).setValue(now_());\n    sh.getRange(row, 7).setValue(f.due || '');\n  }\n  sh.getRange(row, 9, 1, MAX_CHUNKS).setValues([chunks]);\n  ensureSubSheet_(subName, f);\n  return { ok: true, id: f.id, sheet: subName, version: VERSION };\n}\n\nfunction getForm_(id) {\n  var sh = formsSheet_();\n  var row = findFormRow_(sh, id);\n  if (row < 0) return { ok: false, error: '양식을 찾지 못했어요. 링크가 맞는지 확인해 주세요.' };\n  var meta = sh.getRange(row, 1, 1, 8 + MAX_CHUNKS).getValues()[0];\n  var json = meta.slice(8).join('');\n  var f = JSON.parse(json);\n  f.closed = !!meta[5];\n  return { ok: true, form: f };\n}\n\nfunction safeName_(s) {\n  return String(s).replace(/[\\[\\]\\*\\?\\/\\\\:]/g, ' ').trim().slice(0, 80) || '양식';\n}\n\nfunction uniqueSheetName_(base) {\n  var ss = SpreadsheetApp.getActive();\n  var name = '제출 · ' + base, i = 2;\n  while (ss.getSheetByName(name)) name = '제출 · ' + base + ' (' + (i++) + ')';\n  return name;\n}\n\n/* ---------- 제출 시트 (사람이 읽는 표) ---------- */\n\nfunction headerFor_(f) {\n  var head = ['제출 번호', '이름', '처음 낸 때', '마지막 낸 때'];\n  var data = [], sigs = [], photos = [];\n  var list = Array.isArray(f.fields) ? f.fields\n    : (f.order || Object.keys(f.fields || {})).map(function (id) { return f.fields[id]; }).filter(function (x) { return x; });\n  list.forEach(function (fd) {\n    if (fd.type === 'sign') sigs.push(fd); else if (fd.type === 'photo') photos.push(fd); else data.push(fd);\n  });\n  data.forEach(function (fd) { head.push(fd.label); });\n  head.push('원본(앱용)');\n  sigs.forEach(function (fd) { head.push('서명 그림: ' + fd.label); });\n  photos.forEach(function (fd) { for (var c = 0; c < PHOTO_COLS; c++) head.push(photoHead_(fd, c)); });\n  return { head: head, data: data, sigs: sigs, photos: photos };\n}\n\nfunction photoHead_(fd, c) {\n  return '사진: ' + fd.label + (c ? ' (' + (c + 1) + ')' : '');\n}\n\nfunction buildRow_(H, sid, name, first, last, values, sig) {\n  var row = [sid, name || '', first, last];\n  H.data.forEach(function (fd) { row.push(fmtVal_(fd, values[fd.id])); });\n  row.push(JSON.stringify(values || {}));\n  H.sigs.forEach(function (fd) {\n    var s = (sig || {})[fd.id] || '';\n    row.push(s.length > 49000 ? '(서명 그림이 너무 커서 저장하지 못했어요)' : s);\n  });\n  H.photos.forEach(function (fd) {\n    var s = String((sig || {})[fd.id] || '');\n    if (s.length > CHUNK * PHOTO_COLS) s = '(사진이 너무 커서 저장하지 못했어요)';\n    for (var c = 0; c < PHOTO_COLS; c++) row.push(s.slice(c * CHUNK, (c + 1) * CHUNK));\n  });\n  return row;\n}\n\nfunction ensureSubSheet_(name, f) {\n  var ss = SpreadsheetApp.getActive();\n  var sh = ss.getSheetByName(name);\n  var H = headerFor_(f), head = H.head;\n  if (!sh) { sh = ss.insertSheet(name); sh.setFrozenRows(1); }\n  var oldW = sh.getLastColumn();\n  var oldHead = oldW ? sh.getRange(1, 1, 1, oldW).getValues()[0] : [];\n  var w = Math.max(head.length, oldW);\n  var changed = oldHead.slice(0, head.length).join('\\u0001') !== head.join('\\u0001') || oldW > head.length;\n  // 칸이 바뀌었으면 이미 모인 줄을 새 칸에 맞춰 다시 써요\n  if (changed && sh.getLastRow() >= 2) {\n    var jcol = oldHead.indexOf('원본(앱용)');\n    var byLabel = {};\n    H.sigs.forEach(function (fd) { byLabel['서명 그림: ' + fd.label] = fd.id; });\n    var rows = sh.getRange(2, 1, sh.getLastRow() - 1, oldW).getValues().map(function (r) {\n      var values = {}; try { values = JSON.parse(r[jcol] || '{}'); } catch (x) {}\n      var sig = {};\n      oldHead.forEach(function (hd, k) { if (byLabel[hd] && r[k]) sig[byLabel[hd]] = r[k]; });\n      H.photos.forEach(function (fd) {\n        var parts = '';\n        for (var c = 0; c < PHOTO_COLS; c++) { var k = oldHead.indexOf(photoHead_(fd, c)); if (k >= 0) parts += String(r[k] || ''); }\n        if (parts) sig[fd.id] = parts;\n      });\n      var nr = buildRow_(H, r[0], r[1], r[2], r[3], values, sig);\n      while (nr.length < w) nr.push('');\n      return nr;\n    });\n    sh.getRange(2, 1, rows.length, w).setNumberFormat('@').setValues(rows);\n  }\n  var hr = head.slice(); while (hr.length < w) hr.push('');\n  sh.getRange(1, 1, 1, w).setValues([hr]).setFontWeight('bold').setBackground('#FBE3EB');\n  return sh;\n}\n\nfunction subSheetOf_(id) {\n  var sh = formsSheet_();\n  var row = findFormRow_(sh, id);\n  if (row < 0) throw new Error('양식을 찾지 못했어요.');\n  var meta = sh.getRange(row, 1, 1, 8 + MAX_CHUNKS).getValues()[0];\n  var f = JSON.parse(meta.slice(8).join(''));\n  return { row: row, closed: !!meta[5], due: meta[6], name: meta[7], form: f };\n}\n\nfunction fmtVal_(fd, v) {\n  if (v === undefined || v === null || v === '') return '';\n  if (fd.type === 'check') return v ? '☑' : '';\n  return String(v);\n}\n\nfunction submit_(req) {\n  var info = subSheetOf_(req.form);\n  if (info.closed) return { ok: false, closed: true, error: '마감된 양식이에요.' };\n  var f = info.form;\n  var sh = ensureSubSheet_(info.name, f);\n  var H = headerFor_(f);\n  var values = req.values || {}, sig = req.sig || {};\n\n  var n = sh.getLastRow(), found = -1, first = now_();\n  if (n >= 2) {\n    var sids = sh.getRange(2, 1, n - 1, 1).getValues();\n    for (var i = 0; i < sids.length; i++) if (String(sids[i][0]) === String(req.sid)) { found = i + 2; break; }\n  }\n  if (found > 0) first = sh.getRange(found, 3).getValue();\n\n  var row = buildRow_(H, req.sid, req.name, first, now_(), values, sig);\n\n  var target = found > 0 ? found : Math.max(sh.getLastRow() + 1, 2);\n  sh.getRange(target, 1, 1, row.length).setNumberFormat('@').setValues([row]);\n  return { ok: true, at: row[3], again: found > 0 };\n}\n\nfunction list_(req) {\n  var info = subSheetOf_(req.form);\n  checkKey_(info.row, req.key);\n  var f = info.form;\n  var sh = SpreadsheetApp.getActive().getSheetByName(info.name);\n  var H = headerFor_(f);\n  var items = [];\n  if (sh && sh.getLastRow() >= 2) {\n    var w = H.head.length;\n    var data = sh.getRange(2, 1, sh.getLastRow() - 1, w).getValues();\n    var vcol = 4 + H.data.length;\n    data.forEach(function (r) {\n      if (!r[0]) return;\n      var values = {};\n      try { values = JSON.parse(r[vcol] || '{}'); } catch (x) {}\n      var sig = {};\n      H.sigs.forEach(function (fd, k) { if (r[vcol + 1 + k]) sig[fd.id] = r[vcol + 1 + k]; });\n      var pcol = vcol + 1 + H.sigs.length;\n      H.photos.forEach(function (fd, k) {\n        var ph = '';\n        for (var c = 0; c < PHOTO_COLS; c++) ph += String(r[pcol + k * PHOTO_COLS + c] || '');\n        if (ph) sig[fd.id] = ph;\n      });\n      items.push({ sid: r[0], name: r[1], at: String(r[2]), updated: String(r[3]), values: values, sig: sig });\n    });\n  }\n  return { ok: true, closed: info.closed, items: items, sheet: info.name, marks: marksOf_(req.form) };\n}\n\nfunction setClosed_(req) {\n  var info = subSheetOf_(req.form);\n  checkKey_(info.row, req.key);\n  formsSheet_().getRange(info.row, 6).setValue(req.closed ? now_() : '');\n  return { ok: true, closed: !!req.closed };\n}\n\nfunction purge_(req) {\n  var info = subSheetOf_(req.form);\n  checkKey_(info.row, req.key);\n  var ss = SpreadsheetApp.getActive();\n  var sh = ss.getSheetByName(info.name);\n  if (sh) ss.deleteSheet(sh);\n  formsSheet_().deleteRow(info.row);\n  var mk = ss.getSheetByName(MARKS_SHEET);\n  if (mk && mk.getLastRow() >= 2) {\n    var d = mk.getRange(2, 1, mk.getLastRow() - 1, 1).getValues();\n    for (var i = d.length - 1; i >= 0; i--) if (String(d[i][0]) === String(req.form)) mk.deleteRow(i + 2);\n  }\n  return { ok: true };\n}\n\n/* ---------- 우리반 페이지 ---------- */\n\nfunction boardsSheet_() {\n  var ss = SpreadsheetApp.getActive();\n  var sh = ss.getSheetByName(BOARDS_SHEET);\n  if (!sh) {\n    sh = ss.insertSheet(BOARDS_SHEET);\n    sh.getRange(1, 1, 1, 6).setValues([['id', '이름', '만든 때', '고친 때', 'key', 'json']]).setFontWeight('bold').setBackground('#FBE3EB');\n    sh.setFrozenRows(1);\n  }\n  return sh;\n}\n\nfunction putBoard_(req) {\n  var b = req.board;\n  if (!b || !b.id) throw new Error('반 페이지 내용이 없어요.');\n  var sh = boardsSheet_();\n  var n = sh.getLastRow(), row = -1;\n  if (n >= 2) {\n    var ids = sh.getRange(2, 1, n - 1, 1).getValues();\n    for (var i = 0; i < ids.length; i++) if (String(ids[i][0]) === String(b.id)) { row = i + 2; break; }\n  }\n  var json = JSON.stringify(b);\n  if (json.length > 49000) throw new Error('반 페이지에 올린 양식이 너무 많아요.');\n  if (row < 0) {\n    row = Math.max(sh.getLastRow() + 1, 2);\n    sh.getRange(row, 1, 1, 6).setValues([[b.id, b.title || '', now_(), now_(), hash_(req.key), json]]);\n  } else {\n    if (!req.key || hash_(req.key) !== sh.getRange(row, 5).getValue()) throw new Error('관리 열쇠가 맞지 않아요.');\n    sh.getRange(row, 2).setValue(b.title || '');\n    sh.getRange(row, 4).setValue(now_());\n    sh.getRange(row, 6).setValue(json);\n  }\n  return { ok: true, id: b.id };\n}\n\nfunction getBoard_(id) {\n  var sh = boardsSheet_();\n  var n = sh.getLastRow();\n  if (n < 2) return { ok: false, error: '반 페이지를 찾지 못했어요.' };\n  var data = sh.getRange(2, 1, n - 1, 6).getValues();\n  var b = null;\n  for (var i = 0; i < data.length; i++) if (String(data[i][0]) === String(id)) { b = JSON.parse(data[i][5] || '{}'); break; }\n  if (!b) return { ok: false, error: '반 페이지를 찾지 못했어요. 링크를 확인해 주세요.' };\n  // 양식마다 지금 상태(마감·마감일·제목)를 붙여 줘요. 서버에서 지운 양식은 빼요.\n  var fs = formsSheet_(), fn = fs.getLastRow(), meta = {};\n  if (fn >= 2) fs.getRange(2, 1, fn - 1, 7).getValues().forEach(function (r) { meta[String(r[0])] = { title: r[1], closed: !!r[5], due: r[6] ? String(r[6]) : '' }; });\n  b.items = (b.items || []).filter(function (it) { return meta[it.id]; }).map(function (it) {\n    var m = meta[it.id];\n    return { id: it.id, title: m.title || it.title, desc: it.desc || '', due: it.due || m.due, closed: m.closed };\n  });\n  return { ok: true, board: b };\n}\n\n/* ---------- 취합표 확인 표시 ---------- */\n\nfunction marksSheet_() {\n  var ss = SpreadsheetApp.getActive();\n  var sh = ss.getSheetByName(MARKS_SHEET);\n  if (!sh) {\n    sh = ss.insertSheet(MARKS_SHEET);\n    sh.getRange(1, 1, 1, 4).setValues([['양식', '제출 번호', '확인', '확인한 때']]).setFontWeight('bold').setBackground('#FBE3EB');\n    sh.setFrozenRows(1);\n  }\n  return sh;\n}\n\nfunction marksOf_(formId) {\n  var sh = SpreadsheetApp.getActive().getSheetByName(MARKS_SHEET);\n  var out = {};\n  if (!sh || sh.getLastRow() < 2) return out;\n  sh.getRange(2, 1, sh.getLastRow() - 1, 4).getValues().forEach(function (r) {\n    if (String(r[0]) === String(formId) && r[2]) out[String(r[1])] = String(r[3]);\n  });\n  return out;\n}\n\nfunction mark_(req) {\n  var info = subSheetOf_(req.form);\n  checkKey_(info.row, req.key);\n  var sh = marksSheet_();\n  var n = sh.getLastRow(), row = -1;\n  if (n >= 2) {\n    var d = sh.getRange(2, 1, n - 1, 2).getValues();\n    for (var i = 0; i < d.length; i++) if (String(d[i][0]) === String(req.form) && String(d[i][1]) === String(req.sid)) { row = i + 2; break; }\n  }\n  var at = req.on ? now_() : '';\n  if (row < 0) { if (!req.on) return { ok: true }; row = Math.max(n + 1, 2); }\n  sh.getRange(row, 1, 1, 4).setNumberFormat('@').setValues([[req.form, req.sid, req.on ? '✔' : '', at]]);\n  return { ok: true, on: !!req.on, at: at };\n}\n\n/* ---------- 확인용 연동 ----------\n * 선생님 기기가 양식 목록과 관리 열쇠를 「연동 비밀번호」로 잠가서(암호화) 올려요.\n * 여기에는 잠긴 글자만 저장돼요. 비밀번호를 모르면 아무도 풀 수 없어요.\n * 쓰기 열쇠(wk)가 맞아야만 고치거나 지울 수 있어요. */\nvar SYNC_COLS = 8;\n\nfunction syncSheet_() {\n  var ss = SpreadsheetApp.getActive();\n  var sh = ss.getSheetByName(SYNC_SHEET);\n  if (!sh) {\n    sh = ss.insertSheet(SYNC_SHEET);\n    var head = ['연동 번호', '쓰기 열쇠(암호화)', '고친 때'];\n    for (var c = 0; c < SYNC_COLS; c++) head.push('잠긴 내용 ' + (c + 1));\n    sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold').setBackground('#FBE3EB');\n    sh.setFrozenRows(1);\n  }\n  return sh;\n}\n\nfunction syncRow_(sh, id) {\n  var n = sh.getLastRow();\n  if (n < 2) return -1;\n  var ids = sh.getRange(2, 1, n - 1, 1).getValues();\n  for (var i = 0; i < ids.length; i++) if (String(ids[i][0]) === String(id)) return i + 2;\n  return -1;\n}\n\nfunction putSync_(req) {\n  if (!req.id || !req.wk) throw new Error('연동 정보가 없어요.');\n  var data = String(req.data || '');\n  if (data.length > CHUNK * SYNC_COLS) throw new Error('연동할 내용이 너무 커요.');\n  var sh = syncSheet_(), row = syncRow_(sh, req.id);\n  if (row < 0) row = Math.max(sh.getLastRow() + 1, 2);\n  else if (hash_(req.wk) !== String(sh.getRange(row, 2).getValue())) throw new Error('연동 쓰기 열쇠가 맞지 않아요.');\n  var vals = [String(req.id), hash_(req.wk), now_()];\n  for (var c = 0; c < SYNC_COLS; c++) vals.push(data.slice(c * CHUNK, (c + 1) * CHUNK));\n  sh.getRange(row, 1, 1, vals.length).setNumberFormat('@').setValues([vals]);\n  return { ok: true, at: vals[2] };\n}\n\nfunction getSync_(id) {\n  var sh = syncSheet_(), row = syncRow_(sh, id);\n  if (row < 0) return { ok: false, error: '연동 정보를 찾지 못했어요. 학교 컴퓨터에서 연동을 다시 켜 주세요.' };\n  var r = sh.getRange(row, 1, 1, 3 + SYNC_COLS).getValues()[0];\n  return { ok: true, at: String(r[2]), data: r.slice(3).join('') };\n}\n\nfunction delSync_(req) {\n  var sh = syncSheet_(), row = syncRow_(sh, req.id);\n  if (row < 0) return { ok: true };\n  if (!req.wk || hash_(req.wk) !== String(sh.getRange(row, 2).getValue())) throw new Error('연동 쓰기 열쇠가 맞지 않아요.');\n  sh.deleteRow(row);\n  return { ok: true };\n}\n";
 const HU = 25.4 / 7200;               // HWPUNIT → mm
 // append에 null이 섞여도 글자로 찍히지 않게 해요
 const _append = Element.prototype.append;
@@ -464,8 +475,8 @@ const LS = {
 const Forms = {
   all() { return LS.get('forms', {}); },
   get(id) { return this.all()[id] || null; },
-  save(f) { const a = this.all(); f.updated = Date.now(); a[f.id] = f; LS.set('forms', a); },
-  remove(id) { const a = this.all(); delete a[id]; LS.set('forms', a); ['draft.', 'mine.', 'local.'].forEach(p => LS.del(p + id)); }
+  save(f) { const a = this.all(); f.updated = Date.now(); a[f.id] = f; LS.set('forms', a); if (!f.viewOnly) syncSoon(); },
+  remove(id) { const a = this.all(); const was = a[id]; delete a[id]; LS.set('forms', a); ['draft.', 'mine.', 'local.'].forEach(p => LS.del(p + id)); if (was && !was.viewOnly) syncSoon(); }
 };
 const collectorUrl = () => LS.get('collector', '');
 const deployOf = url => (String(url).match(/\/macros\/s\/([^/]+)\/exec/) || [])[1] || '';
@@ -521,6 +532,7 @@ const LOGO = () => h('span', { class: 'logo-mark', html: '<svg width="20" height
 function header(right) {
   if (OWNER_VIEW && LOCK_OK) {
     const extra = [];
+    if (OWNER_HOME && SYNC_OK) extra.push(h('button', { class: 'btn' + (Sync.on() ? ' on' : ''), onclick: syncSettings }, Sync.on() ? '📱 연동 켜짐' : '📱 휴대폰 연동'));
     if (OWNER_HOME) extra.push(h('button', { class: 'btn', onclick: adminSettings }, Lock.on() ? '🔒 관리자 설정' : '🔓 관리자 설정'));
     if (Lock.on()) extra.push(h('button', { class: 'btn', title: '지금 잠가요', onclick() { Lock.lock(); render(); } }, '잠그기'));
     right = [...(right || []), ...extra];
@@ -530,7 +542,7 @@ function header(right) {
       h('div', null, h('h1', null, APP_NAME, h('span', { class: 'maker' }, 'made by ' + MAKER)), h('div', { class: 'sub' }, '학교 양식을 모양 그대로 작성 · 서명 · 제출'))),
     right ? h('div', { class: 'right' }, right) : null);
 }
-const BUILD = '12.15-5';
+const BUILD = '12.16-3';
 const credit = () => h('footer', { class: 'credit' }, h('div', { class: 'by' }, '🎬 ' + MAKER + '이 만들었어요'), h('div', { class: 'ver' }, '판 ' + BUILD));
 
 /* ---------------- 관리자 잠금 (이 기기의 선생님 화면) ---------------- */
@@ -1206,7 +1218,8 @@ function renderDoc(form, mode, ctx) {
   const F = form.fields;
   const tag = f => h('span', { class: 'ftag' }, (ICON[f.type] || '') + ' ' + f.label);
 
-  function fieldEl(id, inCell, run, asp) {
+  function fmtDate(v) { const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? `${m[1]}. ${+m[2]}. ${+m[3]}.` : String(v || ''); }
+function fieldEl(id, inCell, run, asp, cell) {
     const f = F[id]; if (!f) return h('span');
     const v = ctx.values?.[id];
     if (mode === 'edit') {
@@ -1248,16 +1261,28 @@ function renderDoc(form, mode, ctx) {
         onclick() { if (!ro) ctx.onPhoto && ctx.onPhoto(id); }, onkeydown(e) { if (e.key === 'Enter' && !ro) ctx.onPhoto && ctx.onPhoto(id); } }, inner);
       return inCell ? h('div', { class: 'fcell' }, el) : el;
     }
+    if (ro && (f.type === 'text' || f.type === 'para' || f.type === 'date')) {
+      const txt = f.type === 'date' ? fmtDate(v) : String(v || '');
+      if (inCell) {
+        const multi = f.type === 'para' || /\n/.test(txt);
+        const al = multi ? 'left' : (cell?.a || 'center');
+        return h('div', { class: 'fcell fv' + (multi ? ' multi' : ''), 'data-f': id },
+          h('div', { class: 'fvt', style: { fontSize: (cell?.fs || 10) + 'pt', textAlign: al, justifyContent: al === 'center' ? 'center' : al === 'right' ? 'flex-end' : 'flex-start' } }, txt));
+      }
+      const w = isFinite(f.w) ? f.w : 6;
+      return h('span', { class: 'fvi' + (w <= 4 ? ' c' : ''), 'data-f': id, style: { width: (f.type === 'date' ? 7.5 : w) + 'em', fontSize: run ? 'inherit' : null } }, txt || ' ');
+    }
     if (f.type === 'para' && inCell) {
       el = h('textarea', { 'aria-label': f.label, 'data-f': id, placeholder: ro ? null : (f.ph || null), readonly: ro || null, oninput(e) { set(e.target.value); } });
       el.value = v || '';
+      if (cell?.fs) el.style.fontSize = cell.fs + 'pt';
       return h('div', { class: 'fcell' }, el);
     }
     const isDate = f.type === 'date';
     el = h('input', { type: isDate ? 'date' : 'text', 'aria-label': f.label, 'data-f': id, readonly: ro || null, oninput(e) { set(e.target.value); } });
     el.value = v || '';
     if (isDate && !v && !ro && ctx.autoToday) { /* 비워 둠 */ }
-    if (inCell) return h('div', { class: 'fcell' }, el);
+    if (inCell) { if (cell?.fs) el.style.fontSize = cell.fs + 'pt'; if (cell?.a && !isDate) el.style.textAlign = cell.a; return h('div', { class: 'fcell' }, el); }
     if (run) el.style.fontSize = 'inherit';
     el.style.width = (isDate ? 8.8 : (f.w || 6)) + 'em';
     return h('span', { class: 'finl' }, el);
@@ -1290,17 +1315,39 @@ function renderDoc(form, mode, ctx) {
     });
     return el;
   }
+  // 빈칸이 원래 가진 글자 크기·정렬 (학생 글씨를 양식 글씨와 맞춰요)
+  function cellInfo(c) {
+    const p = (c.blocks || []).find(b => b.t === 'p' || b.runs) || {};
+    const sz = (p.runs || []).map(r => r.sz).find(Boolean) || p.esz || form.fs || 10;
+    const a = p.a === 'justify' || !p.a ? 'left' : p.a;
+    return { fs: Math.min(12, Math.max(8, sz)), a };
+  }
   function table(t) {
     const el = h('table', { style: { width: t.w + 'mm', marginLeft: t.al === 'center' || t.al === 'right' ? 'auto' : (t.off ? t.off + 'mm' : null), marginRight: t.al === 'center' ? 'auto' : null } });
     const cg = h('colgroup'); t.cols.forEach(w => cg.appendChild(h('col', { style: { width: w + 'mm' } }))); el.appendChild(cg);
+    // 칸 경계선은 한 번씩만 그려요: 위·왼쪽 끝 칸은 자기 위·왼쪽 선을, 모든 칸은 오른쪽·아래 선을
+    // (이웃 칸 선과 겹치면 더 굵은 쪽). 브라우저가 겹친 선을 합치다 바깥 선을 빠뜨리는 일을 막아요.
+    const occ = []; const at = (r, c) => (occ[r] || [])[c];
+    t.rows.forEach(row => row.cells.forEach(c => { for (let i = 0; i < c.rs; i++) for (let j = 0; j < c.cs; j++) (occ[c.r + i] = occ[c.r + i] || [])[c.c + j] = c; }));
+    const strong = list => list.filter(Boolean).reduce((a, b) => (!a || b.w > a.w ? b : a), null);
+    const edges = c => {
+      const above = [], left = [], below = [], right = [];
+      for (let j = 0; j < c.cs; j++) { const u = at(c.r - 1, c.c + j); if (u && u !== c) above.push(u); const d = at(c.r + c.rs, c.c + j); if (d && d !== c) below.push(d); }
+      for (let i = 0; i < c.rs; i++) { const l = at(c.r + i, c.c - 1); if (l && l !== c) left.push(l); const g = at(c.r + i, c.c + c.cs); if (g && g !== c) right.push(g); }
+      return {
+        t: above.length ? null : c.bd.t, l: left.length ? null : c.bd.l,
+        b: strong([c.bd.b, ...below.map(x => x.bd.t)]), r: strong([c.bd.r, ...right.map(x => x.bd.l)])
+      };
+    };
     t.rows.forEach(row => {
       const tr = h('tr', { style: { height: Math.max(row.h || 0, 4) + 'mm' } });
       row.cells.forEach(c => {
+        const e = edges(c);
         const td = h('td', { colspan: c.cs > 1 ? c.cs : null, rowspan: c.rs > 1 ? c.rs : null, style: {
-          borderTop: bd(c.bd.t), borderRight: bd(c.bd.r), borderBottom: bd(c.bd.b), borderLeft: bd(c.bd.l),
+          borderTop: bd(e.t), borderRight: bd(e.r), borderBottom: bd(e.b), borderLeft: bd(e.l),
           background: c.bg || null, verticalAlign: c.va, padding: c.pad.map(v => v.toFixed(2) + 'mm').join(' '),
           height: c.rs === 1 && c.h ? c.h + 'mm' : null } });
-        if (c.f) { td.style.padding = '0'; const inner = c.blocks.length ? c.blocks.map(blk) : []; inner.forEach(x => { x.style && (x.style.visibility = 'hidden'); td.appendChild(x); }); td.appendChild(fieldEl(c.f, true, null, c.w && c.h ? c.w / c.h : 0)); }
+        if (c.f) { td.style.padding = '0'; const inner = c.blocks.length ? c.blocks.map(blk) : []; inner.forEach(x => { x.style && (x.style.visibility = 'hidden'); td.appendChild(x); }); td.appendChild(fieldEl(c.f, true, null, c.w && c.h ? c.w / c.h : 0, cellInfo(c))); }
         else c.blocks.forEach(b => td.appendChild(blk(b)));
         if (mode === 'edit' && !c.f) td.addEventListener('click', e => { if (e.target.closest('.ef')) return; e.stopPropagation(); ctx.onCell(t, c); });
         tr.appendChild(td);
@@ -1325,7 +1372,20 @@ function renderDoc(form, mode, ctx) {
 }
 
 // 쪽마다: 내용이 그 쪽을 조금 넘치면 그 쪽만 고르게 줄여요 (많이 넘치면 쪽을 늘려요)
+function fitTexts(doc) {
+  $$('.fv .fvt', doc).forEach(el => {
+    el.style.fontSize = el.dataset.fs || el.style.fontSize; el.dataset.fs = el.style.fontSize;
+    let fs = parseFloat(el.style.fontSize) || 10; const box = el.parentElement;
+    for (let k = 0; k < 14 && (el.scrollHeight > box.clientHeight + 1 || el.scrollWidth > box.clientWidth + 1) && fs > 6.5; k++) { fs -= 0.5; el.style.fontSize = fs + 'pt'; }
+  });
+  $$('.fvi', doc).forEach(el => {
+    el.style.fontSize = el.dataset.fs ?? el.style.fontSize; el.dataset.fs = el.style.fontSize; el.style.width = el.dataset.w || el.style.width; el.dataset.w = el.style.width;
+    let k = 0, z = 1; while (el.scrollWidth > el.clientWidth + 1 && z > 0.72 && k++ < 8) { z -= 0.04; el.style.fontSize = z.toFixed(2) + 'em'; }
+    if (el.scrollWidth > el.clientWidth + 1) el.style.width = 'auto';
+  });
+}
 function fitPages(doc, form) {
+  fitTexts(doc);
   const pg = form.page, PX = 3.7795;
   const availH = (pg.h - pg.mt - pg.mb) * PX, availW = (pg.w - pg.ml - pg.mr) * PX;
   $$('.paper', doc).forEach(paper => {
@@ -1410,9 +1470,10 @@ function render() {
   if (en && document.querySelectorAll('#envNotice').length > 1) document.querySelectorAll('#envNotice')[1].remove();
   window.scrollTo(0, 0);
   document.title = APP_NAME + ' — 학교 양식을 모양 그대로 작성·서명·제출';
-  OWNER_VIEW = !isStudentRoute(p); OWNER_HOME = OWNER_VIEW && !p.f && !p.b;
+  OWNER_VIEW = !isStudentRoute(p); OWNER_HOME = OWNER_VIEW && !p.f && !p.b && !p.s;
   if (OWNER_VIEW && !Lock.unlocked()) return viewLock(root);
   if (p.b && p.d && !p.f) return viewBoard(root, p);
+  if (p.s && p.d && !p.f) return viewSync(root, p);
   if (!p.f) return viewHome(root);
   const v = p.v || 'fill';
   const local = Forms.get(p.f);
@@ -1447,6 +1508,9 @@ function render() {
    6. 처음 화면
    ================================================================ */
 function viewHome(root) {
+  // 확인용으로 연동한 휴대폰: 내 양식이 없으면 바로 확인 화면으로
+  const sh = LS.get('syncHome', null);
+  if (sh && LS.get('syncv.' + sh.s, null) && !Object.values(Forms.all()).some(f => !f.viewOnly)) return go({ s: sh.s, d: sh.d }, true);
   const forms = Object.values(Forms.all()).sort((a, b) => (b.created || 0) - (a.created || 0));
   const boards = Boards.all();
   const fileIn = $('#fileIn');
@@ -1615,8 +1679,8 @@ const Boards = {
     return list;
   },
   get(id) { return this.all().find(b => b.id === id) || null; },
-  save(b) { const list = this.all(); const i = list.findIndex(x => x.id === b.id); if (i >= 0) list[i] = b; else list.push(b); LS.set('boards', list); },
-  remove(id) { LS.set('boards', this.all().filter(b => b.id !== id)); }
+  save(b) { const list = this.all(); const i = list.findIndex(x => x.id === b.id); if (i >= 0) list[i] = b; else list.push(b); LS.set('boards', list); syncSoon(); },
+  remove(id) { LS.set('boards', this.all().filter(b => b.id !== id)); syncSoon(); }
 };
 const boardLink = b => `${location.origin + location.pathname}?b=${b.id}&d=${b.deploy}`;
 async function pushBoard(b) {
@@ -1736,6 +1800,165 @@ function boardShare(b) {
       h('div', { class: 'acts' }, h('button', { class: 'btn', onclick: a.close }, '닫기'), h('button', { class: 'btn primary', onclick() { a.close(); try { location.href = link; } catch (e) { go({ b: b.id, d: b.deploy }); } } }, '학생 화면 열기')));
     new QRCode(qr, { text: link, width: 132, height: 132, correctLevel: QRCode.CorrectLevel.M });
   });
+}
+
+/* ---------------- 확인용 연동 ----------------
+   선생님 기기: 양식 목록·관리 열쇠·페이지 명단을 「연동 비밀번호」로 잠가서(AES-GCM) 스프레드시트에 올려요.
+   휴대폰: 같은 주소에서 비밀번호를 넣으면 풀어서, 취합표를 보고 확인 체크만 해요. */
+const SYNC_OK = LOCK_OK;
+const u8b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode(...u8.subarray(i, i + 8192)); return btoa(s); };
+const b64u8 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function syncDerive(pw, id) {
+  const enc = new TextEncoder();
+  const base = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode('sbf-sync:' + id), iterations: 250000 }, base, { name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+  return u8b64(new Uint8Array(await crypto.subtle.exportKey('raw', key)));
+}
+const syncKeyObj = raw => crypto.subtle.importKey('raw', b64u8(raw), 'AES-GCM', false, ['encrypt', 'decrypt']);
+async function syncSeal(raw, obj) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await syncKeyObj(raw), new TextEncoder().encode(JSON.stringify(obj))));
+  const all = new Uint8Array(12 + ct.length); all.set(iv); all.set(ct, 12); return 'v1.' + u8b64(all);
+}
+async function syncOpen(raw, str) {
+  const all = b64u8(String(str).replace(/^v1\./, ''));
+  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: all.subarray(0, 12) }, await syncKeyObj(raw), all.subarray(12));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+const Sync = {
+  cfg() { return LS.get('sync', null); },          // 선생님 기기: { id, wk, k, d }
+  on() { return SYNC_OK && !!this.cfg(); },
+  link(c = this.cfg()) { return `${location.origin + location.pathname}?s=${c.id}&d=${c.d}`; },
+  bundle() {
+    const forms = Object.values(Forms.all()).filter(f => f.key && f.share?.deploy && !f.viewOnly)
+      .map(f => ({ id: f.id, title: f.title, key: f.key, d: f.share.deploy, due: f.due || '', closed: !!f.closed, created: f.created || 0 }));
+    const boards = Boards.all().map(b => ({ id: b.id, title: b.title, items: b.items, roster: b.roster || [] }));
+    return { v: 1, at: Date.now(), forms, boards };
+  },
+  async push() {
+    const c = this.cfg(); if (!c || !SYNC_OK) return;
+    const data = await syncSeal(c.k, this.bundle());
+    const j = await api(execOf(c.d), { a: 'putSync', id: c.id, wk: c.wk, data }, { timeout: 40000 });
+    if (!j.ok) throw new Error(friendly(j.error || '연동 내용을 올리지 못했어요.'));
+    LS.set('syncAt', Date.now()); return j;
+  }
+};
+let syncT = 0;
+function syncSoon() {
+  if (!Sync.on()) return;
+  clearTimeout(syncT);
+  syncT = setTimeout(() => Sync.push().catch(e => console.warn('연동 올리기 실패', e)), 2500);
+}
+
+function syncSettings() {
+  const c = Sync.cfg(); const cu = collectorUrl();
+  modal((m, a) => {
+    m.append(h('h2', null, '📱 확인용 연동'));
+    if (!SYNC_OK) { m.append(h('div', { class: 'box' }, '인터넷 주소(https)로 연 사이트에서만 쓸 수 있어요.'), h('div', { class: 'acts' }, h('button', { class: 'btn primary', onclick: a.close }, '닫기'))); return; }
+    if (!c) {
+      if (!cu) { m.append(h('div', { class: 'box' }, '먼저 「📗 내 스프레드시트에 연결」을 해 주세요.'), h('div', { class: 'acts' }, h('button', { class: 'btn primary', onclick: a.close }, '닫기'))); return; }
+      const p1 = h('input', { class: 'inp', type: 'password', autocomplete: 'new-password', placeholder: '8글자 이상' });
+      const p2 = h('input', { class: 'inp', type: 'password', autocomplete: 'new-password' });
+      const msg = h('div', { class: 'errmsg', style: { minHeight: '1.2em', marginTop: '6px' } });
+      m.append(h('div', { class: 'hint', style: { marginTop: '-4px' } }, '휴대폰이나 집 컴퓨터에서 학생들이 낸 내용을 보고 확인 체크를 할 수 있어요. 양식 고치기·올리기는 이 컴퓨터에서만 해요.'),
+        h('label', { class: 'lbl' }, '연동 비밀번호'), p1, h('label', { class: 'lbl' }, '한 번 더'), p2, msg,
+        h('div', { class: 'box', style: { marginTop: '6px' } }, '양식 목록과 관리 열쇠를 이 비밀번호로 잠가서 스프레드시트에 올려요. 스프레드시트에는 알아볼 수 없는 글자로만 저장되고, 비밀번호를 모르면 학생도 누구도 열 수 없어요. ', h('b', null, '잊으면 찾을 수 없으니'), ' 꼭 기억해 두세요.'),
+        h('div', { class: 'acts' }, h('button', { class: 'btn', onclick: a.close }, '취소'), h('button', { class: 'btn primary', async onclick() {
+          msg.textContent = '';
+          if (p1.value.length < 8) { msg.textContent = '8글자 이상으로 정해 주세요.'; p1.focus(); return; }
+          if (p1.value !== p2.value) { msg.textContent = '두 비밀번호가 서로 달라요.'; p2.focus(); return; }
+          const bz = busy('연동을 켜는 중…');
+          try {
+            const ping = await api(cu, { a: 'ping' });
+            if (!(ping.version >= 4)) throw new Error('확인용 연동을 쓰려면 ' + OLD_COLLECTOR);
+            const id = uid(14); const cfg = { id, wk: uid(32), k: await syncDerive(p1.value, id), d: deployOf(cu) };
+            LS.set('sync', cfg); await Sync.push(); bz.close(); a.close(); toast('확인용 연동을 켰어요'); render(); setTimeout(syncSettings, 200);
+          } catch (e) { LS.del('sync'); bz.close(); msg.textContent = friendly(e.message); }
+        } }, '연동 켜기')));
+      setTimeout(() => p1.focus(), 60);
+      return;
+    }
+    const link = Sync.link(c); const qr = h('div', { class: 'qr', title: 'QR을 누르면 크게 보여요', onclick: () => bigQR(link) });
+    const at = LS.get('syncAt', 0);
+    m.append(h('div', { class: 'hint', style: { marginTop: '-4px' } }, `켜져 있어요 · 양식을 만들거나 고치면 저절로 올라가요${at ? ' · 마지막으로 올린 때 ' + fmtTime(new Date(at)) : ''}`),
+      h('label', { class: 'lbl', style: { fontWeight: 400 } }, '휴대폰에서 열 주소 (처음 한 번 연동 비밀번호를 넣어요)'),
+      h('div', { class: 'row' }, h('input', { class: 'inp', value: link, readonly: true, style: { flex: 1 }, onfocus(e) { e.target.select(); } }), h('button', { class: 'btn primary sq', onclick: () => copyText(link) }, '복사')),
+      h('div', { class: 'row', style: { marginTop: '12px', alignItems: 'flex-start', flexWrap: 'nowrap' } }, qr,
+        h('div', { class: 'hint', style: { marginTop: 0 } }, '휴대폰 카메라로 QR을 찍어 열고, 연동 비밀번호를 넣으세요. 휴대폰 홈 화면에 추가해 두면 앱처럼 열 수 있어요.', h('br'), h('b', null, '이 주소는 학생에게 주지 마세요.'), ' (비밀번호 없이는 열리지 않지만, 선생님만 쓰는 주소예요)')),
+      h('div', { class: 'acts' },
+        h('button', { class: 'btn danger', async onclick() {
+          if (!(await confirmBox('연동 끄기', '스프레드시트에 올린 잠긴 목록을 지워요. 휴대폰에서는 더 이상 열리지 않아요. 이 컴퓨터의 양식과 학생들이 낸 내용은 그대로예요.', '끄기', true))) return;
+          const bz = busy('끄는 중…');
+          try { await api(execOf(c.d), { a: 'delSync', id: c.id, wk: c.wk }); } catch (e) {}
+          LS.del('sync'); bz.close(); a.close(); toast('연동을 껐어요'); render();
+        } }, '연동 끄기'),
+        h('button', { class: 'btn', async onclick() { const bz = busy('올리는 중…'); try { await Sync.push(); bz.close(); toast('최신 목록을 올렸어요'); } catch (e) { bz.close(); toast(e.message, 4500); } } }, '지금 올리기'),
+        h('button', { class: 'btn primary', onclick: a.close }, '닫기')));
+    new QRCode(qr, { text: link, width: 132, height: 132, correctLevel: QRCode.CorrectLevel.M });
+  });
+}
+
+/* 휴대폰: 확인용 화면 */
+function viewSync(root, p) {
+  const vk = 'syncv.' + p.s;
+  const saved = LS.get(vk, null);
+  LS.set('syncHome', { s: p.s, d: p.d });
+  const wrap = h('div', { class: 'wrap narrow' }, header(saved && LOCK_OK ? [h('button', { class: 'btn', onclick: adminSettings }, Lock.on() ? '🔒 잠금 설정' : '🔓 잠금 설정')] : [])); root.append(wrap);
+  if (!SYNC_OK) { wrap.append(h('div', { class: 'card' }, '이 브라우저에서는 열 수 없어요. 인터넷 주소(https)로 열어 주세요.')); return; }
+  if (!saved) {
+    const pw = h('input', { class: 'inp', type: 'password', autocomplete: 'current-password', placeholder: '연동 비밀번호', style: { flex: 1, minWidth: 0 }, onkeydown(e) { if (e.key === 'Enter') tryOpen(); } });
+    const msg = h('div', { class: 'errmsg', style: { minHeight: '1.2em', marginTop: '6px' } });
+    async function tryOpen() {
+      if (!pw.value) { pw.focus(); return; }
+      const bz = busy('여는 중…');
+      try {
+        const j = await apiGet(execOf(p.d), { a: 'sync', id: p.s });
+        if (!j.ok) throw new Error(j.error);
+        const k = await syncDerive(pw.value, p.s);
+        let data; try { data = await syncOpen(k, j.data); } catch (e) { throw new Error('연동 비밀번호가 맞지 않아요.'); }
+        LS.set(vk, { k }); LS.set('syncData.' + p.s, data); bz.close(); render();
+      } catch (e) { bz.close(); pw.value = ''; pw.focus(); msg.textContent = friendly(e.message); }
+    }
+    wrap.append(h('div', { class: 'card lockcard' }, h('div', { class: 'lockic' }, '📱'), h('h2', null, '확인용 연동'),
+      h('div', { class: 'hint' }, '학교 컴퓨터에서 정한 연동 비밀번호를 넣어 주세요. 이 기기에서는 처음 한 번만 넣으면 돼요.'),
+      h('div', { class: 'row', style: { marginTop: '14px', flexWrap: 'nowrap' } }, pw, h('button', { class: 'btn primary sq', onclick: tryOpen }, '열기')), msg), credit());
+    setTimeout(() => pw.focus(), 60);
+    return;
+  }
+  const list = h('div'); wrap.append(list, credit());
+  const draw = (data, note) => {
+    list.innerHTML = '';
+    const forms = (data.forms || []).slice().sort((a, b) => (b.created || 0) - (a.created || 0));
+    list.append(h('div', { class: 'card' }, h('h3', { style: { margin: '0 0 4px' } }, '📱 학생들이 낸 내용 확인'),
+      h('div', { class: 'hint', style: { margin: 0 } }, note || `양식 ${forms.length}개 · ${fmtTime(new Date(data.at))}에 학교 컴퓨터에서 올린 목록`)));
+    if (!forms.length) { list.append(h('div', { class: 'card' }, '아직 링크를 나눈 양식이 없어요.')); return; }
+    forms.forEach(f => {
+      const pages = (data.boards || []).filter(b => b.items.includes(f.id)).map(b => b.title);
+      list.append(h('button', { class: 'card synci', onclick() { openForm(f); } },
+        h('div', { class: 'st' }, f.title), h('div', { class: 'sm' }, [f.closed ? '마감' : '받는 중', f.due ? f.due.replace(/-/g, '.') + '까지' : '', pages.join(' · ')].filter(Boolean).join(' · ')),
+        h('span', { class: 'go' }, '취합 보기 ›')));
+    });
+    list.append(h('div', { style: { textAlign: 'center', marginTop: '6px' } }, h('button', { class: 'linkbtn', style: { marginLeft: 0 }, onclick() { LS.del(vk); LS.del('syncData.' + p.s); LS.del('syncHome'); toast('이 기기의 연동을 풀었어요'); render(); } }, '이 기기에서 연동 풀기')));
+  };
+  function openForm(f) {
+    const bz = busy('양식을 불러오는 중…');
+    apiGet(execOf(f.d), { a: 'form', id: f.id }).then(j => {
+      bz.close(); if (!j.ok) throw new Error(j.error || '양식을 불러오지 못했어요.');
+      const form = j.form; form.key = f.key; form.share = { deploy: f.d, at: Date.now() }; form.viewOnly = { s: p.s, d: p.d }; form.closed = f.closed;
+      Forms.save(form); go({ f: form.id, v: 'collect' });
+    }).catch(e => { bz.close(); toast(friendly(e.message), 5000); });
+  }
+  const cached = LS.get('syncData.' + p.s, null);
+  if (cached) draw(cached, '최신 목록을 받는 중…'); else list.append(h('div', { class: 'card', style: { textAlign: 'center', padding: '28px' } }, h('div', { class: 'spin' })));
+  apiGet(execOf(p.d), { a: 'sync', id: p.s }).then(async j => {
+    if (!j.ok) throw new Error(j.error);
+    let data; try { data = await syncOpen(saved.k, j.data); } catch (e) { LS.del(vk); throw new Error('학교 컴퓨터에서 연동 비밀번호를 바꿨어요. 새 비밀번호를 넣어 주세요.'); }
+    LS.set('syncData.' + p.s, data);
+    // 목록에서 빠진 양식은 이 기기에서도 지워요
+    const ids = new Set(data.forms.map(f => f.id));
+    Object.values(Forms.all()).filter(f => f.viewOnly && f.viewOnly.s === p.s && !ids.has(f.id)).forEach(f => Forms.remove(f.id));
+    draw(data);
+  }).catch(e => { if (!LS.get(vk, null)) { render(); return; } if (cached) draw(cached, '인터넷이 안 돼서 저장해 둔 목록을 보여 줘요 · ' + friendly(e.message)); else { list.innerHTML = ''; list.append(h('div', { class: 'card' }, h('div', { class: 'errmsg' }, friendly(e.message)), h('button', { class: 'btn primary', style: { marginTop: '10px' }, onclick: render }, '다시 해 보기'))); } });
 }
 
 /* 학생이 여는 반 페이지 */
@@ -2274,7 +2497,8 @@ function viewCollect(root, form) {
   const body = h('div');
   const meta = h('div', { class: 'meta' });
 
-  root.append(h('div', { class: 'wrap' }, header([h('button', { class: 'btn', onclick: () => go({}) }, '내 양식'), h('button', { class: 'btn', onclick: () => go({ f: form.id, v: 'edit' }) }, '고치기'), h('button', { class: 'btn', onclick: () => go({ f: form.id }) }, '작성 화면')]),
+  const vo = form.viewOnly;
+  root.append(h('div', { class: 'wrap' }, header(vo ? [h('button', { class: 'btn', onclick: () => go({ s: vo.s, d: vo.d }) }, '← 확인 목록')] : [h('button', { class: 'btn', onclick: () => go({}) }, '내 양식'), h('button', { class: 'btn', onclick: () => go({ f: form.id, v: 'edit' }) }, '고치기'), h('button', { class: 'btn', onclick: () => go({ f: form.id }) }, '작성 화면')]),
     body, credit()));
 
   async function load() {
@@ -2328,10 +2552,10 @@ function viewCollect(root, form) {
           h('button', { class: 'btn', onclick: exportXlsx }, '⬇ 엑셀로 받기'),
           h('button', { class: 'btn', onclick: () => printDocs(items.map(it => ({ form, values: it.values, sig: it.sig }))) }, '🖨 모두 인쇄'),
           h('button', { class: 'btn', onclick: () => shareModal(form) }, '🔗 링크 · QR'))),
-      shared && sigF.length && form.sigMode === 'server' ? h('div', { class: 'box', style: { marginBottom: '8px' } }, '✍ 서명 그림이 선생님 스프레드시트에 저장돼 있어요. 취합이 끝나면 아래 「취합 끝 · 서버에서 지우기」로 지워 주세요.') : null,
+      !vo && shared && sigF.length && form.sigMode === 'server' ? h('div', { class: 'box', style: { marginBottom: '8px' } }, '✍ 서명 그림이 선생님 스프레드시트에 저장돼 있어요. 취합이 끝나면 아래 「취합 끝 · 서버에서 지우기」로 지워 주세요.') : null,
       !shared ? h('div', { class: 'box', style: { marginBottom: '8px' } }, '링크로 나누지 않은 양식이라, 이 기기에서 낸 것만 보여요.') : null,
       (() => {
-        const bs = Boards.all().filter(bd => bd.items.includes(form.id) && (bd.roster || []).length);
+        const bs = (vo ? ((LS.get('syncData.' + vo.s, null) || {}).boards || []) : Boards.all()).filter(bd => bd.items.includes(form.id) && (bd.roster || []).length);
         if (!bs.length) return null;
         return h('div', null, bs.map(bd => { const miss = rosterMissing(bd.roster, items);
           return h('div', { class: 'card missing' }, h('div', { class: 'mh' }, `📋 ${bd.title} 명단 ${bd.roster.length}명 중 `, h('b', null, `${bd.roster.length - miss.length}명`), ' 냈어요', miss.length ? ` · 아직 안 낸 학생 ${miss.length}명` : ' · 모두 냈어요 🎉'),
@@ -2339,10 +2563,10 @@ function viewCollect(root, form) {
       })(),
       items.length ? seg : null,
       h('div', { class: 'tblwrap' }, tbl),
-      h('div', { class: 'card', style: { marginTop: '14px' } }, h('h3', null, '받기 관리'),
+      vo ? null : h('div', { class: 'card', style: { marginTop: '14px' } }, h('h3', null, '받기 관리'),
         h('div', { class: 'row' },
-          shared ? h('button', { class: 'btn sq', onclick: toggleClose }, closed ? '다시 받기' : '마감하기') : null,
-          h('button', { class: 'btn danger sq', onclick: purge }, shared ? '취합 끝 · 서버에서 지우기' : '이 기기에서 낸 것 모두 지우기')),
+          shared && !vo ? h('button', { class: 'btn sq', onclick: toggleClose }, closed ? '다시 받기' : '마감하기') : null,
+          vo ? null : h('button', { class: 'btn danger sq', onclick: purge }, shared ? '취합 끝 · 서버에서 지우기' : '이 기기에서 낸 것 모두 지우기')),
         h('div', { class: 'hint' }, '취합이 끝나면 서버에서 지워 주세요. 이 화면은 자동으로 새로 고치지 않아요.')));
     if (keepScroll) { const w = $('.tblwrap', body); if (w) { w.scrollLeft = sx; w.scrollTop = sy; } }
   }

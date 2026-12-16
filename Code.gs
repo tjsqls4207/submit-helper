@@ -14,9 +14,10 @@
  * 주소가 그대로 유지돼요. ("새 배포"를 하면 주소가 바뀌어요.)
  */
 
-var VERSION = 3;
+var VERSION = 4;
 var BOARDS_SHEET = '반 페이지';
 var MARKS_SHEET = '확인';
+var SYNC_SHEET = '연동';           // 확인용 연동: 선생님 기기에서 잠가서(암호화) 올린 양식 목록
 var FORMS_SHEET = '양식';
 var CHUNK = 45000;          // 셀 하나에 넣을 최대 글자 수 (구글 시트 한도 50,000)
 var MAX_CHUNKS = 40;
@@ -29,6 +30,7 @@ function doGet(e) {
   try {
     if (p.a === 'form') return out_(getForm_(p.id));
     if (p.a === 'board') return out_(getBoard_(p.id));
+    if (p.a === 'sync') return out_(getSync_(p.id));
     return out_({ ok: true, app: 'sunbin-forms', version: VERSION });
   } catch (err) {
     return out_({ ok: false, error: String(err && err.message || err) });
@@ -50,6 +52,8 @@ function doPost(e) {
       case 'purge':    res = purge_(req); break;
       case 'putBoard': res = putBoard_(req); break;
       case 'mark':     res = mark_(req); break;
+      case 'putSync':  res = putSync_(req); break;
+      case 'delSync':  res = delSync_(req); break;
       default:         res = { ok: false, error: '모르는 요청이에요: ' + req.a };
     }
     return out_(res);
@@ -402,4 +406,59 @@ function mark_(req) {
   if (row < 0) { if (!req.on) return { ok: true }; row = Math.max(n + 1, 2); }
   sh.getRange(row, 1, 1, 4).setNumberFormat('@').setValues([[req.form, req.sid, req.on ? '✔' : '', at]]);
   return { ok: true, on: !!req.on, at: at };
+}
+
+/* ---------- 확인용 연동 ----------
+ * 선생님 기기가 양식 목록과 관리 열쇠를 「연동 비밀번호」로 잠가서(암호화) 올려요.
+ * 여기에는 잠긴 글자만 저장돼요. 비밀번호를 모르면 아무도 풀 수 없어요.
+ * 쓰기 열쇠(wk)가 맞아야만 고치거나 지울 수 있어요. */
+var SYNC_COLS = 8;
+
+function syncSheet_() {
+  var ss = SpreadsheetApp.getActive();
+  var sh = ss.getSheetByName(SYNC_SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(SYNC_SHEET);
+    var head = ['연동 번호', '쓰기 열쇠(암호화)', '고친 때'];
+    for (var c = 0; c < SYNC_COLS; c++) head.push('잠긴 내용 ' + (c + 1));
+    sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold').setBackground('#FBE3EB');
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+function syncRow_(sh, id) {
+  var n = sh.getLastRow();
+  if (n < 2) return -1;
+  var ids = sh.getRange(2, 1, n - 1, 1).getValues();
+  for (var i = 0; i < ids.length; i++) if (String(ids[i][0]) === String(id)) return i + 2;
+  return -1;
+}
+
+function putSync_(req) {
+  if (!req.id || !req.wk) throw new Error('연동 정보가 없어요.');
+  var data = String(req.data || '');
+  if (data.length > CHUNK * SYNC_COLS) throw new Error('연동할 내용이 너무 커요.');
+  var sh = syncSheet_(), row = syncRow_(sh, req.id);
+  if (row < 0) row = Math.max(sh.getLastRow() + 1, 2);
+  else if (hash_(req.wk) !== String(sh.getRange(row, 2).getValue())) throw new Error('연동 쓰기 열쇠가 맞지 않아요.');
+  var vals = [String(req.id), hash_(req.wk), now_()];
+  for (var c = 0; c < SYNC_COLS; c++) vals.push(data.slice(c * CHUNK, (c + 1) * CHUNK));
+  sh.getRange(row, 1, 1, vals.length).setNumberFormat('@').setValues([vals]);
+  return { ok: true, at: vals[2] };
+}
+
+function getSync_(id) {
+  var sh = syncSheet_(), row = syncRow_(sh, id);
+  if (row < 0) return { ok: false, error: '연동 정보를 찾지 못했어요. 학교 컴퓨터에서 연동을 다시 켜 주세요.' };
+  var r = sh.getRange(row, 1, 1, 3 + SYNC_COLS).getValues()[0];
+  return { ok: true, at: String(r[2]), data: r.slice(3).join('') };
+}
+
+function delSync_(req) {
+  var sh = syncSheet_(), row = syncRow_(sh, req.id);
+  if (row < 0) return { ok: true };
+  if (!req.wk || hash_(req.wk) !== String(sh.getRange(row, 2).getValue())) throw new Error('연동 쓰기 열쇠가 맞지 않아요.');
+  sh.deleteRow(row);
+  return { ok: true };
 }
