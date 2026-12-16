@@ -561,7 +561,7 @@ function header(right) {
       h('div', null, h('h1', null, APP_NAME, h('span', { class: 'maker' }, 'made by ' + MAKER)))),
     right ? h('div', { class: 'right' }, right) : null);
 }
-const BUILD = '12.16-8';
+const BUILD = '12.16-9';
 const credit = () => h('footer', { class: 'credit' }, h('div', { class: 'by' }, '🎬 ' + MAKER + '이 만들었어요'), h('div', { class: 'ver' }, '판 ' + BUILD));
 
 /* ---------------- 관리자 잠금 (이 기기의 선생님 화면) ---------------- */
@@ -770,7 +770,7 @@ async function parseHWPX(buf) {
           }
           pushText();
         } else if (ln === 'tbl') {
-          flush(); out.push(await readTable(n, pp.a));
+          flush(); out.push(await readTable(n, pp.a, pp));
         } else if (ln === 'pic') {
           const img = deep(n, 'img'); const sz = kid(n, 'sz') || deep(n, 'curSz');
           const src = img && await imgSrc(img.getAttribute('binaryItemIDRef'));
@@ -798,13 +798,19 @@ async function parseHWPX(buf) {
     }
     return out;
   }
-  async function readTable(t, pAlign) {
+  async function readTable(t, pAlign, pp) {
     const sz = kid(t, 'sz'); const tw = num(sz?.getAttribute('width')) * HU;
     const pos = kid(t, 'pos');
     const asChar = !pos || pos.getAttribute('treatAsChar') === '1';
     const hz = pos && pos.getAttribute('horzAlign');
     const tAlign = asChar ? (pAlign === 'justify' ? 'left' : pAlign) : ({ CENTER: 'center', RIGHT: 'right', OUTSIDE: 'right' })[hz] || 'left';
-    const tOff = !asChar && pos && (!hz || hz === 'LEFT') && pos.getAttribute('horzRelTo') !== 'PAPER' ? num(pos.getAttribute('horzOffset')) * HU : 0;
+    let tOff = !asChar && pos && (!hz || hz === 'LEFT') && pos.getAttribute('horzRelTo') !== 'PAPER' ? num(pos.getAttribute('horzOffset')) * HU : 0;
+    // 글자처럼 취급한 표는 그 문단의 왼쪽 여백(+들여쓰기)만큼 밀려 있어요
+    let tMr = 0;
+    if (asChar && pp) {
+      if (tAlign === 'left') tOff = (pp.ml || 0) + Math.max(0, pp.ind || 0);
+      else if (tAlign === 'right') tMr = pp.mr || 0;
+    }
     const inm = kid(t, 'inMargin');
     const tbf = bfs[t.getAttribute('borderFillIDRef')];
     const rows = [];
@@ -843,7 +849,7 @@ async function parseHWPX(buf) {
     for (let i = 0; i < nc; i++) if (cols[i] == null) cols[i] = rest;
     // 줄 높이
     rows.forEach((r, ri) => { const hs = r.cells.filter(c => c.rs === 1).map(c => c.h); r.h = hs.length ? Math.max(...hs) : 0; });
-    return { t: 'tbl', w: cols.reduce((a, b) => a + b, 0), cols, rows, al: tAlign !== 'left' ? tAlign : undefined, off: tOff > 0.5 ? tOff : undefined };
+    return { t: 'tbl', w: cols.reduce((a, b) => a + b, 0), cols, rows, al: tAlign !== 'left' ? tAlign : undefined, off: tOff > 0.5 ? tOff : undefined, mr: tMr > 0.5 ? tMr : undefined };
   }
 
   for (const sf of secFiles) {
@@ -1364,7 +1370,7 @@ function fieldEl(id, inCell, run, asp, cell) {
     return { fs: Math.min(12, Math.max(8, sz)), a };
   }
   function table(t) {
-    const el = h('table', { style: { width: t.w + 'mm', marginLeft: t.al === 'center' || t.al === 'right' ? 'auto' : (t.off ? t.off + 'mm' : null), marginRight: t.al === 'center' ? 'auto' : null } });
+    const el = h('table', { style: { width: t.w + 'mm', marginLeft: t.al === 'center' || t.al === 'right' ? 'auto' : (t.off ? t.off + 'mm' : null), marginRight: t.al === 'center' ? 'auto' : (t.mr ? t.mr + 'mm' : null) } });
     const cg = h('colgroup'); t.cols.forEach(w => cg.appendChild(h('col', { style: { width: w + 'mm' } }))); el.appendChild(cg);
     // 칸 경계선은 한 번씩만 그려요: 위·왼쪽 끝 칸은 자기 위·왼쪽 선을, 모든 칸은 오른쪽·아래 선을
     // (이웃 칸 선과 겹치면 더 굵은 쪽). 브라우저가 겹친 선을 합치다 바깥 선을 빠뜨리는 일을 막아요.
