@@ -309,6 +309,12 @@ header.top h1 .maker{font:700 10.5px "Noto Sans KR",sans-serif;color:var(--app);
 .ftitle h2{margin:0;font-family:"Gowun Dodum","Noto Sans KR";font-weight:400;font-size:22px;flex:1}
 .pill{font-size:11.5px;background:#FFEFF4;border:1px solid #F2C6D4;border-radius:999px;padding:2px 10px;white-space:nowrap}
 .status{background:#F1F6EE;border-radius:10px;padding:8px 12px;font-size:12.5px;margin-bottom:6px}
+.status.mines .mrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0;word-break:keep-all}
+.status.mines .mrow+.mrow{border-top:1px solid #DDE8D6}
+.status.mines .mrow.on{font-weight:700}
+.status.mines .btn.sm{padding:3px 10px;font-size:12px;flex:none}
+.status.mines .pill{flex:none}
+.status.mines .hint{margin-top:4px}
 .note{font-size:11.5px;color:var(--sub);margin:4px 0 10px}
 .bar{position:sticky;bottom:10px;margin-top:16px;background:var(--card);border-radius:14px;box-shadow:0 6px 20px rgba(110,40,70,.14);padding:10px 14px;display:flex;align-items:center;gap:8px;z-index:20}
 .bar .cnt{font-size:12px;color:var(--sub);flex:1}
@@ -514,7 +520,7 @@ const Forms = {
   all() { return LS.get('forms', {}); },
   get(id) { return this.all()[id] || null; },
   save(f) { const a = this.all(); f.updated = Date.now(); a[f.id] = f; LS.set('forms', a); if (!f.viewOnly) syncSoon(); },
-  remove(id) { const a = this.all(); const was = a[id]; delete a[id]; LS.set('forms', a); ['draft.', 'mine.', 'local.'].forEach(p => LS.del(p + id)); if (was && !was.viewOnly) syncSoon(); }
+  remove(id) { const a = this.all(); const was = a[id]; delete a[id]; LS.set('forms', a); ['draft.', 'mine.', 'mines.', 'local.'].forEach(p => LS.del(p + id)); if (was && !was.viewOnly) syncSoon(); }
 };
 const collectorUrl = () => LS.get('collector', '');
 const deployOf = url => (String(url).match(/\/macros\/s\/([^/]+)\/exec/) || [])[1] || '';
@@ -580,7 +586,7 @@ function header(right) {
       h('div', null, h('h1', null, APP_NAME, h('span', { class: 'maker' }, 'made by ' + MAKER)))),
     right ? h('div', { class: 'right' }, right) : null);
 }
-const BUILD = '12.17-1';
+const BUILD = '12.18-1';
 const credit = () => h('footer', { class: 'credit' }, h('div', { class: 'by' }, '🎬 ' + MAKER + '이 만들었어요'), h('div', { class: 'ver' }, '판 ' + BUILD));
 
 /* ---------------- 관리자 잠금 (이 기기의 선생님 화면) ---------------- */
@@ -2356,6 +2362,18 @@ function viewFill(root, form, { owner, deploy, offline, from } = {}) {
   const draft = LS.get(draftKey, { values: {}, sig: {} });
   const st = { values: draft.values || {}, sig: draft.sig || {} };
   let mine = LS.get(mineKey, null);
+  // 이 기기에서 낸 것들 (여러 건) — 골라서 고칠 수 있게 낸 내용도 같이 둬요
+  const minesKey = 'mines.' + form.id;
+  let mines = LS.get(minesKey, null);
+  if (!mines) { mines = mine ? [{ sid: mine.sid, name: mine.name, at: mine.at, values: { ...st.values }, sig: { ...st.sig } }] : []; if (mines.length) saveMines(); }
+  function saveMines() {
+    const j = JSON.stringify(mines);
+    try { if (STORE_OK) localStorage.setItem('sbf.' + minesKey, j); else MEM[minesKey] = j; }
+    catch (e) { // 자리가 모자라면 사진·서명 그림은 빼고 둬요
+      const lite = mines.map(m => ({ ...m, sig: {}, lite: true }));
+      try { localStorage.setItem('sbf.' + minesKey, JSON.stringify(lite)); } catch (e2) {}
+    }
+  }
   const order = orderedFields(form);
   const sigOff = false; // 서명은 늘 받아서 스프레드시트에 저장해요
   const shared = !!deploy;
@@ -2415,9 +2433,29 @@ function viewFill(root, form, { owner, deploy, offline, from } = {}) {
   const drawStatus = () => {
     statusBox.innerHTML = '';
     if (form.closed) statusBox.append(h('div', { class: 'box red', style: { marginBottom: '6px' } }, '마감된 양식이에요. 더 낼 수 없어요.'));
-    if (mine) statusBox.append(h('div', { class: 'status' }, `✅ 이 기기에서 ${mine.name || '이름 없음'} 이름으로 ${fmtDT(mine.at)}에 냈어요. 고쳐서 다시 내면 앞에 낸 것이 바뀌어요.`));
+    if (mines.length === 1 && mine && mines[0].sid === mine.sid) statusBox.append(h('div', { class: 'status' }, `✅ 이 기기에서 ${mine.name || '이름 없음'} 이름으로 ${fmtDT(mine.at)}에 냈어요. 고쳐서 다시 내면 앞에 낸 것이 바뀌어요.`));
+    else if (mines.length) statusBox.append(h('div', { class: 'status mines' },
+      mines.map(m => h('div', { class: 'mrow' + (mine && mine.sid === m.sid ? ' on' : '') },
+        h('span', null, `✅ ${m.name || '이름 없음'} 이름으로 ${fmtDT(m.at)}에 냈어요`),
+        mine && mine.sid === m.sid ? h('span', { class: 'pill' }, '고치는 중') : h('button', { class: 'btn sm', onclick: () => pickMine(m) }, '고치기'))),
+      h('div', { class: 'hint' }, mine ? '고쳐서 다시 내면 「고치는 중」인 것만 바뀌어요.' : '지금 쓰는 것은 새로 한 건으로 들어가요.')));
     if (offline) statusBox.append(h('div', { class: 'box', style: { marginBottom: '6px' } }, '인터넷이 불안정해서 저장해 둔 양식을 보여 드려요.'));
   };
+  function pickMine(m) {
+    const cur = JSON.stringify({ v: st.values, s: st.sig });
+    const base = mine ? mines.find(x => x.sid === mine.sid) : null;
+    const dirty = base ? cur !== JSON.stringify({ v: base.values, s: base.sig }) : (Object.values(st.values).some(v => String(v || '').trim()) || Object.keys(st.sig).length > 0);
+    const load = () => {
+      for (const k in st.values) delete st.values[k]; for (const k in st.sig) delete st.sig[k];
+      Object.assign(st.values, JSON.parse(JSON.stringify(m.values || {}))); Object.assign(st.sig, m.sig || {});
+      mine = { sid: m.sid, name: m.name, at: m.at }; LS.set(mineKey, mine); LS.set(draftKey, st);
+      drawStatus(); redraw(); updCount(); window.scrollTo(0, 0);
+      toast(m.lite ? '불러왔어요. 사진·서명은 다시 넣어 주세요.' : `${m.name || '이름 없음'} 것을 불러왔어요`, m.lite ? 4000 : 2500);
+    };
+    if (!dirty) { load(); return; }
+    modal((md, a) => md.append(h('h2', null, '고칠 것 바꾸기'), h('div', null, '지금 화면에서 쓰고 아직 내지 않은 내용은 사라져요.'),
+      h('div', { class: 'acts' }, h('button', { class: 'btn', onclick: a.close }, '취소'), h('button', { class: 'btn primary', onclick() { a.close(); load(); } }, '불러오기'))));
+  }
   drawStatus();
   const hasSign = order.some(f => f.type === 'sign') && !sigOff;
   const due = form.due ? h('span', { class: 'pill' }, `⏰ ${form.due.replace(/-/g, '.')}까지`) : null;
@@ -2509,6 +2547,12 @@ function viewFill(root, form, { owner, deploy, offline, from } = {}) {
       setTimeout(() => nm.focus(), 50);
     });
   }
+  function keepMine() {
+    const rec = { sid: mine.sid, name: mine.name, at: mine.at, values: JSON.parse(JSON.stringify(st.values)), sig: { ...st.sig } };
+    const i = mines.findIndex(m => m.sid === rec.sid);
+    if (i >= 0) mines[i] = rec; else mines.push(rec);
+    saveMines();
+  }
   async function send(name) {
     const sid = mine?.sid || uid(20);
     const again = !!mine;
@@ -2518,14 +2562,14 @@ function viewFill(root, form, { owner, deploy, offline, from } = {}) {
       const list = LS.get('local.' + form.id, {});
       list[sid] = { sid, name, at: list[sid]?.at || new Date().toISOString(), updated: new Date().toISOString(), values: { ...st.values }, sig: { ...st.sig } };
       LS.set('local.' + form.id, list);
-      mine = { sid, name, at: Date.now() }; LS.set(mineKey, mine); drawStatus(); done(name, again); return;
+      mine = { sid, name, at: Date.now() }; LS.set(mineKey, mine); keepMine(); drawStatus(); done(name, again); return;
     }
     const b = busy('내는 중…');
     try {
       const j = await api(url, { a: 'submit', form: form.id, sid, name, values: st.values, sig: payloadSig }, { timeout: 35000, retries: 1 });
       b.close();
       if (!j.ok) { if (j.closed) { form.closed = true; drawStatus(); } throw new Error(j.error || '내지 못했어요.'); }
-      mine = { sid, name, at: Date.now() }; LS.set(mineKey, mine); drawStatus(); done(name, again);
+      mine = { sid, name, at: Date.now() }; LS.set(mineKey, mine); keepMine(); drawStatus(); done(name, again);
     } catch (e) {
       b.close();
       modal((m, a) => m.append(h('h2', null, '내지 못했어요'), h('div', null, e.message), h('div', { class: 'hint' }, '쓴 내용과 서명은 이 기기에 그대로 있어요. 잠시 뒤 다시 내 보세요.'),
