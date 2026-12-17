@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>제출 도우미 — 학교 양식을 모양 그대로 작성·서명·제출</title>
+<title>선생님의 제출 도우미</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@400;700&display=swap" rel="stylesheet">
@@ -580,7 +580,7 @@ function header(right) {
       h('div', null, h('h1', null, APP_NAME, h('span', { class: 'maker' }, 'made by ' + MAKER)))),
     right ? h('div', { class: 'right' }, right) : null);
 }
-const BUILD = '12.16-10';
+const BUILD = '12.17-1';
 const credit = () => h('footer', { class: 'credit' }, h('div', { class: 'by' }, '🎬 ' + MAKER + '이 만들었어요'), h('div', { class: 'ver' }, '판 ' + BUILD));
 
 /* ---------------- 관리자 잠금 (이 기기의 선생님 화면) ---------------- */
@@ -1782,7 +1782,7 @@ function render() {
   const en = envNotice(); if (en) document.body.prepend(Object.assign(en, { id: 'envNotice' })) && null;
   if (en && document.querySelectorAll('#envNotice').length > 1) document.querySelectorAll('#envNotice')[1].remove();
   window.scrollTo(0, 0);
-  document.title = APP_NAME + ' — 학교 양식을 모양 그대로 작성·서명·제출';
+  document.title = '선생님의 제출 도우미';
   OWNER_VIEW = !isStudentRoute(p); OWNER_HOME = OWNER_VIEW && !p.f && !p.b && !p.s;
   if (OWNER_VIEW && !Lock.unlocked()) return viewLock(root);
   if (p.b && p.d && !p.f) return viewBoard(root, p);
