@@ -446,7 +446,10 @@ html.noscroll .modal-bg{overscroll-behavior:none;touch-action:none}
   @page{size:A4;margin:0}
   body{background:#fff!important}
   body>*:not(#printArea){display:none!important}
-  #printArea{display:block}
+  #printArea{display:block;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #printArea *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  /* 인쇄·미리보기에서 얇은 표 선이 사라지지 않게 최소 굵기를 둬요 */
+  #printArea .doc{--bmin:0.2mm}
 
   #printArea .doc{position:static;display:block;transform:none!important}
   #printArea .paper{box-shadow:none;break-after:page;page-break-after:always;margin:0}
@@ -586,7 +589,7 @@ function header(right) {
       h('div', null, h('h1', null, APP_NAME, h('span', { class: 'maker' }, 'made by ' + MAKER)))),
     right ? h('div', { class: 'right' }, right) : null);
 }
-const BUILD = '12.18-2';
+const BUILD = '12.18-3';
 const credit = () => h('footer', { class: 'credit' }, h('div', { class: 'by' }, '🎬 ' + MAKER + '이 만들었어요'), h('div', { class: 'ver' }, '판 ' + BUILD));
 
 /* ---------------- 관리자 잠금 (이 기기의 선생님 화면) ---------------- */
