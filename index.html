@@ -586,7 +586,7 @@ function header(right) {
       h('div', null, h('h1', null, APP_NAME, h('span', { class: 'maker' }, 'made by ' + MAKER)))),
     right ? h('div', { class: 'right' }, right) : null);
 }
-const BUILD = '12.18-1';
+const BUILD = '12.18-2';
 const credit = () => h('footer', { class: 'credit' }, h('div', { class: 'by' }, '🎬 ' + MAKER + '이 만들었어요'), h('div', { class: 'ver' }, '판 ' + BUILD));
 
 /* ---------------- 관리자 잠금 (이 기기의 선생님 화면) ---------------- */
@@ -2840,6 +2840,12 @@ function viewEdit(root, form) {
       h('label', { class: 'lbl' }, '제목'), h('input', { class: 'inp', value: form.title, oninput(e) { form.title = e.target.value; save(); } }),
       h('label', { class: 'lbl' }, '쓰는 사람에게 보일 안내'), (() => { const t = h('textarea', { class: 'inp', rows: 3, placeholder: '예) 12월 20일까지 내 주세요. 모르는 칸은 비워 두어도 돼요.', oninput(e) { form.desc = e.target.value; save(); } }); t.value = form.desc || ''; return t; })(),
       h('label', { class: 'lbl' }, '마감일 (없으면 비워 두기)'), h('input', { class: 'inp', type: 'date', value: form.due || '', onchange(e) { form.due = e.target.value; save(); } }),
+      (() => {
+        const phs = order.filter(f => f.type === 'photo'); if (!phs.length) return null;
+        const all = k => phs.every(f => (f.fit || 'cover') === k);
+        return h('div', null, h('label', { class: 'lbl' }, '사진 넣는 방식'),
+          ...[['cover', '칸에 꽉 채우기 (가장자리가 조금 잘려요)'], ['contain', '잘리지 않게 정렬하기 (사진 전체가 보여요)']].map(([k, v]) => h('label', { class: 'r' }, h('input', { type: 'radio', name: 'pfitAll', checked: all(k) || null, onchange() { snap(); phs.forEach(f => { f.fit = k; }); save(); redraw(); } }), v)));
+      })(),
       pagesEditor(),
       null);
     // 목록
