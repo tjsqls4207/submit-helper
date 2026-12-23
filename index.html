@@ -348,7 +348,9 @@ header.top h1 .maker{font:700 10.5px "Noto Sans KR",sans-serif;color:var(--app);
 table.ct{border-collapse:collapse;font-size:12.5px;min-width:100%}
 table.ct th,table.ct td{border-bottom:1px solid var(--line);border-right:1px solid #F5E2E8;padding:7px 10px;text-align:left;vertical-align:top;white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis}
 table.ct th{background:#FBE8EE;position:sticky;top:0;font-weight:700;z-index:1}
-table.ct td.wrap{white-space:pre-wrap}
+table.ct td.wrap{white-space:normal}
+/* 긴 글은 두 줄까지만 보여 줘서 줄 높이가 벌어지지 않게 해요 (전체는 「보기」) */
+table.ct td.wrap .clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal;word-break:keep-all;min-width:200px}
 table.ct .ck{width:52px;text-align:center;position:sticky;left:0;z-index:2;background:inherit}
 table.ct th.ck{background:#FBE8EE;z-index:3}
 table.ct td.ck{background:var(--card)}
@@ -589,7 +591,7 @@ function header(right) {
       h('div', null, h('h1', null, APP_NAME, h('span', { class: 'maker' }, 'made by ' + MAKER)))),
     right ? h('div', { class: 'right' }, right) : null);
 }
-const BUILD = '12.18-3';
+const BUILD = '12.23-1';
 const credit = () => h('footer', { class: 'credit' }, h('div', { class: 'by' }, '🎬 ' + MAKER + '이 만들었어요'), h('div', { class: 'ver' }, '판 ' + BUILD));
 
 /* ---------------- 관리자 잠금 (이 기기의 선생님 화면) ---------------- */
@@ -2977,7 +2979,7 @@ function viewCollect(root, form) {
         h('td', { class: 'ck' }, h('label', { class: 'ckbox', title: marks[it.sid] ? `확인함 · ${marks[it.sid]}` : '눌러서 확인 표시' }, h('input', { type: 'checkbox', checked: marks[it.sid] ? true : null, 'aria-label': it.name + ' 확인', onchange(e) { setMark(it, e.target.checked); } }), h('span', null, '✔'))),
         h('td', null, h('button', { class: 'btn', onclick: () => viewOne(it) }, '보기')),
         h('td', null, i + 1), h('td', null, it.name), h('td', null, fmtDT(String(it.updated || it.at).replace(' ', 'T'))),
-        dataF.map(f => h('td', { class: f.type === 'para' ? 'wrap' : null, title: String(cellVal(f, it.values?.[f.id])) }, cellVal(f, it.values?.[f.id]))),
+        dataF.map(f => h('td', { class: f.type === 'para' ? 'wrap' : null, title: String(cellVal(f, it.values?.[f.id])) }, f.type === 'para' ? h('div', { class: 'clamp' }, cellVal(f, it.values?.[f.id])) : cellVal(f, it.values?.[f.id]))),
         sigF.map(f => h('td', null, picTxt(f, it.sig?.[f.id])))))
         : h('tr', null, h('td', { colspan: 5 + dataF.length + sigF.length, style: { textAlign: 'center', color: 'var(--sub)', padding: '24px' } }, items.length ? '여기에 해당하는 사람이 없어요.' : '아직 낸 사람이 없어요.'))));
     body.append(
